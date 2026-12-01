@@ -1,0 +1,29 @@
+---
+import PageHead from '@/components/PageHead.astro'
+import Layout from '@/layouts/Layout.astro'
+---
+
+<Layout class="max-w-3xl">
+  <PageHead
+    slot="head"
+    title="Tools"
+    description="Small browser-based utilities by romophic."
+  />
+
+  <section class="space-y-10 py-6">
+    <div class="border-b border-foreground pb-4">
+      <h1 class="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+        Tools
+      </h1>
+    </div>
+
+    <div class="border-border bg-tint rounded-sm border px-6 py-12">
+      <p class="text-[15px] font-medium tracking-[-0.01em] text-foreground">
+        Coming soon
+      </p>
+      <p class="text-muted-foreground mt-1.5 text-[13.5px]">
+        Small browser-based utilities are currently in preparation.
+      </p>
+    </div>
+  </section>
+</Layout>

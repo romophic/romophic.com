@@ -8,6 +8,7 @@ describe('index.astro (Test as Documentation)', () => {
     const html = await container.renderToString(IndexPage)
 
     expect(html).toContain('romophic')
-    expect(html).toMatch(/Latest\s+Writings/)
+    expect(html).toMatch(/<h2[^>]*>\s*Writings\s*<\/h2>/)
+    expect(html).toMatch(/<h2[^>]*>\s*Activity\s*<\/h2>/)
   })
 })

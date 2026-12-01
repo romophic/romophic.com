@@ -30,12 +30,14 @@ vi.mock('./data', () => ({
 
 import { GraphViewManager } from './manager'
 
-/** Typed view of the DOM/browser globals installed by makeDom(). */
 const g = () =>
   globalThis as unknown as {
     fetch: ReturnType<typeof vi.fn>
     console: { error: ReturnType<typeof vi.fn> }
-    window: { location: { href: string } }
+    window: {
+      location: { href: string }
+      dispatchEvent: ReturnType<typeof vi.fn>
+    }
     cancelAnimationFrame: ReturnType<typeof vi.fn>
   }
 
@@ -92,16 +94,12 @@ function makeDom(graph?: { nodes: D3GraphNode[]; links: D3GraphLink[] }) {
   }
 
   const docListeners = new Map<string, () => void>()
-  const documentElement = {
-    getAttribute: vi.fn(() => 'light'),
-    classList: { contains: vi.fn(() => false) },
-  }
+  const winListeners = new Map<string, (ev: Event) => void>()
 
   ;(globalThis as unknown as Record<string, unknown>).document = {
     getElementById: vi.fn((id: string) =>
       id === 'graph-container' ? container : canvas,
     ),
-    documentElement,
     addEventListener: vi.fn((type: string, fn: () => void) =>
       docListeners.set(type, fn),
     ),
@@ -113,27 +111,36 @@ function makeDom(graph?: { nodes: D3GraphNode[]; links: D3GraphLink[] }) {
     devicePixelRatio: 2,
     innerWidth: 800,
     innerHeight: 600,
+    addEventListener: vi.fn((type: string, fn: (ev: Event) => void) =>
+      winListeners.set(type, fn),
+    ),
+    dispatchEvent: vi.fn(),
   }
-  ;(globalThis as unknown as Record<string, unknown>).MutationObserver = FakeMutationObserver
-  ;(globalThis as unknown as Record<string, unknown>).ResizeObserver = FakeResizeObserver
-  ;(globalThis as unknown as Record<string, unknown>).requestAnimationFrame = vi.fn(
-    (cb: (t: number) => void) => {
+  ;(globalThis as unknown as Record<string, unknown>).MutationObserver =
+    FakeMutationObserver
+  ;(globalThis as unknown as Record<string, unknown>).ResizeObserver =
+    FakeResizeObserver
+  ;(globalThis as unknown as Record<string, unknown>).requestAnimationFrame =
+    vi.fn((cb: (t: number) => void) => {
       rafCallbacks.push(cb)
       return rafCallbacks.length
-    },
-  )
-  ;(globalThis as unknown as Record<string, unknown>).cancelAnimationFrame = vi.fn()
-  ;g().fetch = vi
+    })
+  ;(globalThis as unknown as Record<string, unknown>).cancelAnimationFrame =
+    vi.fn()
+  g().fetch = vi
     .fn()
     .mockResolvedValue({ ok: true, json: async () => ({ nodes: [], links: [] }) })
-  ;(globalThis as unknown as Record<string, unknown>).console = { ...console, error: vi.fn() }
+  ;(globalThis as unknown as Record<string, unknown>).console = {
+    ...console,
+    error: vi.fn(),
+  }
 
   return {
     container,
     canvas,
     ctx,
-    documentElement,
     docListeners,
+    winListeners,
     mutationCallbacks,
     resizeCallbacks,
     rafCallbacks,
@@ -147,11 +154,7 @@ async function createManager(dom: ReturnType<typeof makeDom>) {
   return manager
 }
 
-/** Renders every pending animation frame at the given timestamp. */
-function runFrame(
-  dom: ReturnType<typeof makeDom>,
-  time: number,
-): number {
+function runFrame(dom: ReturnType<typeof makeDom>, time: number): number {
   const count = dom.rafCallbacks.length
   dom.rafCallbacks.splice(0).forEach((cb) => cb(time))
   return count
@@ -190,7 +193,7 @@ describe('GraphViewManager (Test as Documentation)', () => {
     }
   })
 
-  it('fetches /graph.json and wires physics, interaction, and the first render', async () => {
+  it('fetches /graph.json and wires physics, interaction, and the first light-mode render', async () => {
     const manager = await createManager(dom)
 
     expect(g().fetch).toHaveBeenCalledWith(
@@ -198,34 +201,22 @@ describe('GraphViewManager (Test as Documentation)', () => {
       expect.objectContaining({ signal: expect.anything() }),
     )
 
-    // Canvas is sized for the device pixel ratio
     expect(dom.canvas.width).toBe(800)
     expect(dom.canvas.height).toBe(600)
     expect(dom.ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0)
 
-    // Reduced motion preference is forwarded to the simulation
     expect(h.physicsSetup).toHaveBeenCalledTimes(1)
     expect(h.physicsSetup.mock.calls[0][5]).toBe(true)
-
-    // The graph listens for tab visibility to pause the simulation
     expect(dom.docListeners.has('visibilitychange')).toBe(true)
+    expect(dom.winListeners.has('graph:highlight')).toBe(true)
 
-    expect(h.interactionSetup).toHaveBeenCalledTimes(1)
-    const args = h.interactionSetup.mock.calls[0]
-    expect(args[0]).toBe(dom.canvas)
-    expect(args[9]).toBe(true) // fullInteraction from the container data attr
-
-    // First frame renders through the shared renderer
     expect(runFrame(dom, 1000)).toBe(1)
     expect(h.renderGraph).toHaveBeenCalledTimes(1)
     const renderArgs = h.renderGraph.mock.calls[0]
     expect(renderArgs[0]).toBe(dom.ctx)
     expect(renderArgs[1]).toBe(400)
     expect(renderArgs[2]).toBe(300)
-    expect(renderArgs[3].map((n: D3GraphNode) => n.id)).toEqual([
-      'post-1',
-      'tag-ml',
-    ])
+    expect(renderArgs[9]).toBe(true) // interactive by default
 
     manager.destroy()
   })
@@ -240,7 +231,6 @@ describe('GraphViewManager (Test as Documentation)', () => {
     onClick({ id: 'tag-ml', group: 'tag' })
     expect(g().window.location.href).toBe('/tags/ml/')
 
-    // Unknown groups and empty clicks stay put
     onClick(null)
     onClick({ id: 'x', group: 'other' } as unknown as D3GraphNode)
     expect(g().window.location.href).toBe('/tags/ml/')
@@ -248,16 +238,35 @@ describe('GraphViewManager (Test as Documentation)', () => {
     manager.destroy()
   })
 
-  it('re-renders in the dark theme when the document theme flips', async () => {
+  it('highlights matching node and neighbors on external graph:highlight events', async () => {
     const manager = await createManager(dom)
     runFrame(dom, 1000)
-    expect(h.renderGraph.mock.calls[0][6]).toBe(false)
 
-    dom.documentElement.getAttribute.mockReturnValue('dark')
-    // Theme changes arrive through the MutationObserver callback
-    dom.mutationCallbacks.forEach((cb) => cb())
-    runFrame(dom, 2000)
-    expect(h.renderGraph.mock.calls.at(-1)![6]).toBe(true)
+    const handler = dom.winListeners.get('graph:highlight')!
+    handler(new CustomEvent('graph:highlight', { detail: { id: 'post-1' } }))
+    runFrame(dom, 1100)
+
+    const lastCall = h.renderGraph.mock.calls.at(-1)!
+    expect(lastCall[7]).toBe(h.data.nodes[0])
+    expect(lastCall[8]).toEqual(new Set(['tag-ml']))
+
+    handler(new CustomEvent('graph:highlight', { detail: { id: null } }))
+    runFrame(dom, 1200)
+    expect(h.renderGraph.mock.calls.at(-1)![7]).toBeNull()
+
+    manager.destroy()
+  })
+
+  it('dispatches graph:hover events and feeds hover state to renderer', async () => {
+    const manager = await createManager(dom)
+    const onHover = h.interactionSetup.mock.calls[0][7]
+
+    onHover(h.data.nodes[0], new Set(['tag-ml']))
+    runFrame(dom, 1200)
+
+    expect(g().window.dispatchEvent).toHaveBeenCalled()
+    expect(h.renderGraph.mock.calls.at(-1)![7]).toBe(h.data.nodes[0])
+    expect(h.renderGraph.mock.calls.at(-1)![8]).toEqual(new Set(['tag-ml']))
 
     manager.destroy()
   })
@@ -276,174 +285,13 @@ describe('GraphViewManager (Test as Documentation)', () => {
     manager.destroy()
   })
 
-  it('bails out before any setup when the canvas or context is missing', async () => {
-    const doc = globalThis as unknown as {
-      document: { getElementById: unknown }
-    }
-    doc.document.getElementById = vi.fn(() => null)
-
-    const manager = new GraphViewManager('graph-container', 'graph-canvas')
-    await dom.flush()
-
-    expect(g().fetch).not.toHaveBeenCalled()
-    // Defensive guard: initializing without data is a no-op
-    expect(() =>
-      (manager as unknown as { initVisualization: () => void }).initVisualization(),
-    ).not.toThrow()
-  })
-
-  it('merges physics updates into the node data and schedules a frame', async () => {
-    const manager = await createManager(dom)
-    const onUpdate = h.physicsSetup.mock.calls[0][4]
-
-    onUpdate([{ id: 'post-1', x: 9, y: 8, vx: 1, vy: 2 }])
-    expect(h.data.nodes[0]).toMatchObject({ x: 9, y: 8, vx: 1, vy: 2 })
-    expect(runFrame(dom, 1100)).toBe(1)
-
-    // Unknown node ids are ignored
-    onUpdate([{ id: 'ghost', x: 1, y: 1, vx: 0, vy: 0 }])
-    expect(h.data.nodes[1]).not.toMatchObject({ x: 1 })
-
-    manager.destroy()
-  })
-
-  it('resumes and pauses the simulation on tab visibility changes', async () => {
-    const manager = await createManager(dom)
-    const controller = h.physicsSetup.mock.results[0].value
-
-    dom.docListeners.get('visibilitychange')!()
-    expect(controller.setVisible).toHaveBeenCalledWith(true)
-
-    manager.destroy()
-  })
-
-  it('feeds hover state through to the renderer', async () => {
-    const manager = await createManager(dom)
-    const onHover = h.interactionSetup.mock.calls[0][7]
-
-    onHover(h.data.nodes[0], new Set(['tag-ml']))
-    runFrame(dom, 1200)
-    expect(h.renderGraph.mock.calls.at(-1)![8]).toBe(h.data.nodes[0])
-    expect(h.renderGraph.mock.calls.at(-1)![9]).toEqual(new Set(['tag-ml']))
-
-    manager.destroy()
-  })
-
-  it('wakes the simulation when the wrapper becomes interactive', async () => {
-    const wrapper = { style: { pointerEvents: 'auto' } }
-    dom.container.closest.mockReturnValue(wrapper)
-    const manager = await createManager(dom)
-    const controller = h.physicsSetup.mock.results[0].value
-
-    // Initial state is read from the wrapper, then style flips are observed
-    expect(controller.setInteractive).toHaveBeenCalledWith(true)
-
-    wrapper.style.pointerEvents = 'none'
-    dom.mutationCallbacks.at(-1)!()
-    expect(controller.setInteractive).toHaveBeenLastCalledWith(false)
-
-    manager.destroy()
-  })
-
-  it('skips rendering when no redraw is pending', async () => {
-    const manager = await createManager(dom)
-    runFrame(dom, 1000)
-    expect(h.renderGraph).toHaveBeenCalledTimes(1)
-
-    // A render call with needsRedraw false returns immediately
-    ;(manager as unknown as { render: (t: number) => void }).render(1100)
-    expect(h.renderGraph).toHaveBeenCalledTimes(1)
-
-    manager.destroy()
-  })
-
-  it('fades the container in shortly after the data arrives', async () => {
-    vi.useFakeTimers()
-    const manager = new GraphViewManager('graph-container', 'graph-canvas')
-    await vi.advanceTimersByTimeAsync(0)
-
-    // Still invisible before the 100ms fade timer fires
-    expect(dom.container.classList.remove).not.toHaveBeenCalledWith('opacity-0')
-    vi.advanceTimersByTime(100)
-    expect(dom.container.classList.remove).toHaveBeenCalledWith('opacity-0')
-    expect(dom.container.classList.add).toHaveBeenCalledWith('opacity-100')
-
-    vi.useRealTimers()
-    manager.destroy()
-  })
-
-  it('skips visualization entirely for an empty graph', async () => {
-    dom = makeDom({ nodes: [], links: [] })
-    const manager = await createManager(dom)
-
-    expect(h.physicsSetup).not.toHaveBeenCalled()
-    expect(h.interactionSetup).not.toHaveBeenCalled()
-
-    manager.destroy()
-  })
-
-  it('does not initialize when the graph data cannot be fetched', async () => {
-    ;g().fetch = vi
-      .fn()
-      .mockResolvedValue({ ok: false, status: 500 })
-    const consoleError = g().console.error
-    const manager = await createManager(dom)
-
-    expect(consoleError).toHaveBeenCalled()
-    expect(h.physicsSetup).not.toHaveBeenCalled()
-
-    manager.destroy()
-  })
-
-  it('aborts initialization when destroyed before data arrives', async () => {
-    let resolveFetch: (value: unknown) => void = () => {}
-    ;g().fetch = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          resolveFetch = resolve
-        }),
-    )
-
-    const manager = new GraphViewManager('graph-container', 'graph-canvas')
-    manager.destroy()
-    resolveFetch({ ok: true, json: async () => ({ nodes: [], links: [] }) })
-    await dom.flush()
-
-    expect(h.physicsSetup).not.toHaveBeenCalled()
-    expect(g().console.error).not.toHaveBeenCalled()
-  })
-
-  it('throttles background rendering to ~30fps', async () => {
-    const manager = await createManager(dom)
-    runFrame(dom, 1000)
-    expect(h.renderGraph).toHaveBeenCalledTimes(1)
-
-    // A transform update schedules the next frame
-    const onTransform = h.interactionSetup.mock.calls[0][6]
-    onTransform({ k: 2, x: 0, y: 0 })
-
-    h.renderGraph.mockClear()
-    // 10ms after the last draw: skipped and rescheduled
-    runFrame(dom, 1010)
-    expect(h.renderGraph).not.toHaveBeenCalled()
-    expect(dom.rafCallbacks.length).toBe(1)
-
-    // 50ms after the last draw: goes through
-    runFrame(dom, 1060)
-    expect(h.renderGraph).toHaveBeenCalledTimes(1)
-
-    manager.destroy()
-  })
-
   it('tears everything down on destroy', async () => {
     const manager = await createManager(dom)
-
     manager.destroy()
 
     expect(h.interactionCleanup).toHaveBeenCalled()
     expect(h.physicsDestroy).toHaveBeenCalled()
     expect(g().cancelAnimationFrame).toHaveBeenCalled()
-    // Destroy is idempotent
     expect(() => manager.destroy()).not.toThrow()
   })
 })

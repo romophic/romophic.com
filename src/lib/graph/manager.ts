@@ -13,7 +13,6 @@ export class GraphViewManager {
   private ctx: CanvasRenderingContext2D | null
 
   private data: { nodes: D3GraphNode[]; links: D3GraphLink[] } | null = null
-  private isDark = false
   private fullInteraction = true
 
   private hoverNode: D3GraphNode | null = null
@@ -23,14 +22,14 @@ export class GraphViewManager {
   private size = { width: 0, height: 0 }
   private animationFrameId: number | null = null
   private fadeInTimeoutId: ReturnType<typeof setTimeout> | null = null
+  private hasRevealed = false
   private needsRedraw = true
   private lastDrawTime = 0
-  private isInteractive = false
+  private isInteractive = true
 
   private physicsController: PhysicsController | null = null
   private resizeObserver: ResizeObserver | null = null
   private styleObserver: MutationObserver | null = null
-  private themeObserver: MutationObserver | null = null
 
   private interactionCleanup: (() => void) | null = null
 
@@ -47,13 +46,12 @@ export class GraphViewManager {
 
     if (!this.container || !this.canvas || !this.ctx) return
 
-    this.checkTheme = this.checkTheme.bind(this)
     this.scheduleRender = this.scheduleRender.bind(this)
     this.render = this.render.bind(this)
     this.updateCanvasSize = this.updateCanvasSize.bind(this)
     this.handleNodeClick = this.handleNodeClick.bind(this)
+    this.handleExternalHighlight = this.handleExternalHighlight.bind(this)
 
-    this.initThemeDetection()
     this.fetchData()
       .then(() => {
         if (this.destroyed) return
@@ -66,22 +64,6 @@ export class GraphViewManager {
       })
   }
 
-  private initThemeDetection() {
-    this.checkTheme()
-    this.themeObserver = new MutationObserver(this.checkTheme)
-    this.themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme'],
-    })
-  }
-
-  private checkTheme() {
-    this.isDark =
-      document.documentElement.getAttribute('data-theme') === 'dark' ||
-      document.documentElement.classList.contains('dark')
-    if (this.data) this.scheduleRender()
-  }
-
   private async fetchData() {
     const endpoint = '/graph.json'
     const res = await fetch(endpoint, { signal: this.abortController.signal })
@@ -92,12 +74,20 @@ export class GraphViewManager {
     const initialX = this.container.clientWidth / 2 || window.innerWidth / 2
     const initialY = this.container.clientHeight / 2 || window.innerHeight / 2
     this.data = buildGraphData(raw, { x: initialX, y: initialY })
+  }
 
+  private scheduleReveal(delayMs: number) {
+    if (this.hasRevealed || this.destroyed) return
+    if (this.fadeInTimeoutId !== null) {
+      clearTimeout(this.fadeInTimeoutId)
+    }
     this.fadeInTimeoutId = setTimeout(() => {
       this.fadeInTimeoutId = null
+      if (this.hasRevealed || this.destroyed) return
+      this.hasRevealed = true
       this.container.classList.remove('opacity-0')
       this.container.classList.add('opacity-100')
-    }, 100)
+    }, delayMs)
   }
 
   private updateCanvasSize() {
@@ -112,16 +102,45 @@ export class GraphViewManager {
     this.size = { width, height }
   }
 
+  private getNeighborSet(nodeId: string): ReadonlySet<string> {
+    if (!this.data) return EMPTY_SET
+    const set = new Set<string>()
+    for (const link of this.data.links) {
+      const s =
+        typeof link.source === 'object' ? link.source.id : String(link.source)
+      const t =
+        typeof link.target === 'object' ? link.target.id : String(link.target)
+      if (s === nodeId) set.add(t)
+      else if (t === nodeId) set.add(s)
+    }
+    return set
+  }
+
+  private handleExternalHighlight(event: Event) {
+    if (!this.data) return
+    const detail = (event as CustomEvent<{ id: string | null }>).detail
+    const id = detail?.id ?? null
+    if (!id) {
+      this.hoverNode = null
+      this.neighborIds = EMPTY_SET
+      this.scheduleRender()
+      return
+    }
+    const found = this.data.nodes.find((n) => n.id === id) ?? null
+    this.hoverNode = found
+    this.neighborIds = found ? this.getNeighborSet(found.id) : EMPTY_SET
+    this.scheduleRender()
+  }
+
   private initVisualization() {
     if (this.destroyed || !this.data || !this.ctx) return
 
     this.updateCanvasSize()
     const { width, height } = this.size
 
-    // Empty graph: nothing to simulate or interact with
     if (!this.data.nodes.length) return
 
-    // Physics
+    let receivedFirstTick = false
     const reducedMotion =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     this.physicsController = setupPhysics(
@@ -142,26 +161,40 @@ export class GraphViewManager {
           }
         }
         this.scheduleRender()
+        if (!receivedFirstTick) {
+          receivedFirstTick = true
+          this.scheduleReveal(40)
+        }
       },
       reducedMotion,
     )
 
-    // Resize Observer: keep the canvas and the force center in sync
+    // Fallback reveal in case the worker takes unusually long to post the first tick
+    this.scheduleReveal(600)
+
     this.resizeObserver = new ResizeObserver(() => {
+      if (
+        this.container.clientWidth === this.size.width &&
+        this.container.clientHeight === this.size.height
+      ) {
+        return
+      }
       this.updateCanvasSize()
       this.physicsController?.resize(this.size.width, this.size.height)
       this.scheduleRender()
     })
     this.resizeObserver.observe(this.container)
 
-    // Pause the simulation while the tab is hidden
     document.addEventListener(
       'visibilitychange',
       () => this.physicsController?.setVisible(!document.hidden),
       { signal: this.abortController.signal },
     )
 
-    // Interaction
+    window.addEventListener?.('graph:highlight', this.handleExternalHighlight, {
+      signal: this.abortController.signal,
+    })
+
     const { cleanup, getInitialTransform } = setupInteraction(
       this.canvas,
       this.data.nodes,
@@ -176,6 +209,11 @@ export class GraphViewManager {
       (hovered, neighbors) => {
         this.hoverNode = hovered
         this.neighborIds = neighbors
+        window.dispatchEvent?.(
+          new CustomEvent('graph:hover', {
+            detail: { id: hovered?.id ?? null, name: hovered?.name ?? null },
+          }),
+        )
         this.scheduleRender()
       },
       this.handleNodeClick,
@@ -184,16 +222,13 @@ export class GraphViewManager {
     this.interactionCleanup = cleanup
     this.currentTransform = getInitialTransform()
 
-    // Watch for interactive mode toggle via pointer-events on wrapper
-    const wrapper =
-      this.container.closest('[data-graph-wrapper]') ||
-      this.container.parentElement
+    const wrapper = this.container.closest('[data-graph-wrapper]')
     if (wrapper) {
       this.isInteractive =
-        (wrapper as HTMLElement).style.pointerEvents === 'auto'
+        (wrapper as HTMLElement).style.pointerEvents !== 'none'
       this.styleObserver = new MutationObserver(() => {
         this.isInteractive =
-          (wrapper as HTMLElement).style.pointerEvents === 'auto'
+          (wrapper as HTMLElement).style.pointerEvents !== 'none'
         this.physicsController?.setInteractive(this.isInteractive)
         if (this.isInteractive) this.scheduleRender()
       })
@@ -201,6 +236,8 @@ export class GraphViewManager {
         attributes: true,
         attributeFilter: ['style'],
       })
+    } else {
+      this.isInteractive = true
     }
 
     this.physicsController?.setInteractive(this.isInteractive)
@@ -220,7 +257,6 @@ export class GraphViewManager {
   private render(time: number) {
     if (!this.needsRedraw || !this.data || !this.ctx) return
 
-    // Throttle to ~30fps if the graph is behind the glass pane
     if (!this.isInteractive) {
       const elapsed = time - this.lastDrawTime
       if (elapsed < 33) {
@@ -231,8 +267,7 @@ export class GraphViewManager {
     this.lastDrawTime = time
 
     const { width: w, height: h } = this.size
-    const { theme } = GRAPH_CONFIG
-    const activeTheme = this.isDark ? theme.dark : theme.light
+    const activeTheme = GRAPH_CONFIG.theme.light
 
     renderGraph(
       this.ctx,
@@ -241,7 +276,6 @@ export class GraphViewManager {
       this.data.nodes,
       this.data.links,
       this.currentTransform,
-      this.isDark,
       activeTheme,
       this.hoverNode,
       this.neighborIds,
@@ -267,7 +301,6 @@ export class GraphViewManager {
 
     this.resizeObserver?.disconnect()
     this.styleObserver?.disconnect()
-    this.themeObserver?.disconnect()
 
     if (this.interactionCleanup) this.interactionCleanup()
     this.interactionCleanup = null

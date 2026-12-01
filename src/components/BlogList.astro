@@ -29,8 +29,12 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
         ? `Blog - Page ${page.currentPage}`
         : 'Blog'}
     description={currentTag
-      ? `Page ${page.currentPage} of posts tagged with ${currentTag}`
-      : `Page ${page.currentPage} of all blog posts`}
+      ? page.currentPage > 1
+        ? `Posts tagged with ${currentTag} — Page ${page.currentPage}.`
+        : `Posts tagged with ${currentTag} on romophic.com.`
+      : page.currentPage > 1
+        ? `Technical writings and notes by romophic — Page ${page.currentPage}.`
+        : 'Technical writings and notes by romophic.'}
   />
 
   <div class="pagefind-search pt-1">

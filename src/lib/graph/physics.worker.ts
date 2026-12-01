@@ -22,6 +22,7 @@ let reducedMotion = false
 
 // Custom rotational force params
 const TARGET_STRENGTH = 0.001
+const WARMUP_TICKS = 120
 let currentStrength = TARGET_STRENGTH
 let targetStrength = TARGET_STRENGTH
 let width = 0
@@ -70,7 +71,7 @@ self.onmessage = (event: MessageEvent) => {
       .force('y', forceY(height / 2).strength(physics.centerStrength))
       .force('collide', forceCollide().radius(physics.collideRadius))
 
-    simulation.on('tick', () => {
+    const emitTick = () => {
       const tickData = nodes.map((n) => ({
         id: n.id,
         x: n.x,
@@ -79,7 +80,14 @@ self.onmessage = (event: MessageEvent) => {
         vy: n.vy,
       }))
       self.postMessage({ type: 'TICK', payload: tickData })
-    })
+    }
+
+    // Pre-settle the explosive initial burst off-thread before revealing the canvas
+    simulation.stop()
+    simulation.tick(WARMUP_TICKS)
+    emitTick()
+
+    simulation.on('tick', emitTick)
 
     simulation.force('rotate', () => {
       currentStrength += (targetStrength - currentStrength) * 0.02
@@ -95,7 +103,10 @@ self.onmessage = (event: MessageEvent) => {
       }
     })
 
-    simulation.alphaTarget(reducedMotion ? 0 : 0.02).restart()
+    simulation
+      .alpha(0.08)
+      .alphaTarget(reducedMotion ? 0 : 0.02)
+      .restart()
   } else if (type === 'SET_INTERACTIVE') {
     isInteractive = payload.isInteractive
     targetStrength = targetStrengthForState()

@@ -68,7 +68,7 @@ describe('buildGraphData (Test as Documentation)', () => {
   })
 
   it('assigns tag categories cyclically and propagates them to connected posts', () => {
-    const paletteSize = GRAPH_CONFIG.theme.palettes.dark.length
+    const paletteSize = GRAPH_CONFIG.theme.palettes.light.length
     const tagNodes = Array.from({ length: paletteSize + 1 }, (_, i) => ({
       id: `tag-${i}`,
       name: `#${i}`,
@@ -91,6 +91,30 @@ describe('buildGraphData (Test as Documentation)', () => {
     expect(tagFirst.category).toBe(0)
     expect(tagWrapped.category).toBe(0) // cycles back after the palette runs out
     expect(post.category).toBe(0) // inherited from its tag
+  })
+
+  it('prefers the most specific (lowest-degree) tag when a post belongs to multiple tags', () => {
+    const { nodes } = buildGraphData(
+      {
+        nodes: [
+          { id: 'tag-broad', name: '#c++', group: 'tag' },
+          { id: 'tag-specific', name: '#ml', group: 'tag' },
+          { id: 'post-1', name: 'Post 1', group: 'post' },
+          { id: 'post-2', name: 'Post 2', group: 'post' },
+        ],
+        links: [
+          { source: 'post-1', target: 'tag-broad', value: 1 },
+          { source: 'post-1', target: 'tag-specific', value: 1 },
+          { source: 'post-2', target: 'tag-broad', value: 1 },
+        ],
+      },
+      center,
+      fixedRandom,
+    )
+
+    const post1 = nodes.find((n) => n.id === 'post-1')!
+    const tagSpecific = nodes.find((n) => n.id === 'tag-specific')!
+    expect(post1.category).toBe(tagSpecific.category)
   })
 
   it('scatters initial positions inside initialRadius around the center', () => {

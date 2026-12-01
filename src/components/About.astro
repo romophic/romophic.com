@@ -1,4 +1,5 @@
 ---
+import ColorSystem from '@/components/ColorSystem.astro'
 import PageHead from '@/components/PageHead.astro'
 import ProjectCard from '@/components/ProjectCard.astro'
 import { getSocialIcon, SOCIAL_LINKS } from '@/consts'
@@ -18,30 +19,34 @@ const TECH_STACK = Object.keys(TECH_BADGES)
   <PageHead
     slot="head"
     title="About"
-    description="romophic の経歴、受賞歴、技術スタック、プロジェクトを紹介します。"
+    description="Career, education, awards, projects, and technical background of romophic."
   />
 
-  <section class="space-y-12">
+  <section class="space-y-12 py-6">
     {/* Page Title */}
-    <div>
-      <h1 class="text-3xl font-bold tracking-tight">About</h1>
+    <div class="border-b border-foreground pb-4">
+      <h1 class="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+        About
+      </h1>
     </div>
 
     {/* Career */}
     <div>
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight">Career</h2>
-      <div class="border-muted relative ml-2 space-y-8 border-l-2 pl-6">
+      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
+        Career
+      </h2>
+      <div class="border-border relative ml-2 space-y-8 border-l pl-6">
         {
           [
             {
               title: 'Morgan Stanley',
-              period: '2026/08 - Present',
+              period: '2026/08 - 2026/10',
               description: 'Technology Intern',
               techs: [],
             },
             {
               title: 'Howtelevision',
-              period: '2026/04 - Present',
+              period: '2026/04 - 2026/09',
               description: 'Software Engineer Intern',
               link: '/blog/joined-howtv',
               techs: [
@@ -66,8 +71,10 @@ const TECH_STACK = Object.keys(TECH_BADGES)
 
     {/* Education */}
     <div>
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight">Education</h2>
-      <div class="border-muted relative ml-2 space-y-8 border-l-2 pl-6">
+      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
+        Education
+      </h2>
+      <div class="border-border relative ml-2 space-y-8 border-l pl-6">
         {
           [
             {
@@ -89,8 +96,10 @@ const TECH_STACK = Object.keys(TECH_BADGES)
 
     {/* Awards */}
     <div>
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight">Awards</h2>
-      <div class="border-muted relative ml-2 space-y-8 border-l-2 pl-6">
+      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
+        Awards
+      </h2>
+      <div class="border-border relative ml-2 space-y-8 border-l pl-6">
         {
           [
             {
@@ -113,7 +122,9 @@ const TECH_STACK = Object.keys(TECH_BADGES)
 
     {/* Tech Stack */}
     <div>
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight">Tech Stack</h2>
+      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
+        Tech Stack
+      </h2>
       <div class="flex flex-wrap gap-2">
         {
           TECH_STACK.map((tech) => (
@@ -128,13 +139,15 @@ const TECH_STACK = Object.keys(TECH_BADGES)
 
     {/* Connect */}
     <div>
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight">Connect</h2>
+      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
+        Connect
+      </h2>
       <div class="flex flex-wrap gap-4">
         {
           SOCIAL_LINKS.map((social) => (
             <a
               href={social.href}
-              class="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-2 rounded-md p-2 transition-colors"
+              class="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-2 rounded-sm p-2 transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -148,10 +161,15 @@ const TECH_STACK = Object.keys(TECH_BADGES)
 
     {/* Projects */}
     <div>
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight">Projects</h2>
+      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
+        Projects
+      </h2>
       <div class="flex flex-col gap-4">
         {projects.map((project) => <ProjectCard project={project} />)}
       </div>
     </div>
+
+    {/* Colophon / Color System */}
+    <ColorSystem />
   </section>
 </Layout>

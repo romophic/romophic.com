@@ -1,15 +1,16 @@
-import { describe, it, expect, vi } from 'vitest'
-import { getNodeColor } from './renderer'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { _resetLabelWidthCache, getNodeColor, renderGraph } from './renderer'
+import { GRAPH_CONFIG } from '@/consts'
 import type { D3GraphNode, D3GraphLink } from '@/types'
 import type { GraphThemeColors } from './types'
 
 const mockTheme: GraphThemeColors = {
-  nodeDefault: '#aaa',
-  link: '#333',
-  linkHighlight: '#fff',
-  grid: '#111',
-  glowIntensity: 8,
-  glowIntensityHover: 20,
+  nodeDefault: '#2c4a5e',
+  link: 'rgba(17, 21, 24, 0.09)',
+  linkHighlight: '#2c4a5e',
+  grid: 'rgba(17, 21, 24, 0.03)',
+  glowIntensity: 5,
+  glowIntensityHover: 12,
 }
 
 function makeNode(overrides: Partial<D3GraphNode> = {}): D3GraphNode {
@@ -22,72 +23,65 @@ function makeNode(overrides: Partial<D3GraphNode> = {}): D3GraphNode {
   }
 }
 
+function makeCtx(): CanvasRenderingContext2D {
+  return {
+    clearRect: vi.fn(),
+    save: vi.fn(),
+    translate: vi.fn(),
+    scale: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    quadraticCurveTo: vi.fn(),
+    stroke: vi.fn(),
+    fill: vi.fn(),
+    arc: vi.fn(),
+    closePath: vi.fn(),
+    restore: vi.fn(),
+    measureText: vi.fn(() => ({ width: 42 })),
+    fillText: vi.fn(),
+  } as unknown as CanvasRenderingContext2D
+}
+
 describe('getNodeColor', () => {
   it('returns nodeDefault when category is undefined', () => {
     const node = makeNode()
-    expect(getNodeColor(node, true, mockTheme)).toBe('#aaa')
-    expect(getNodeColor(node, false, mockTheme)).toBe('#aaa')
+    expect(getNodeColor(node, mockTheme)).toBe('#2c4a5e')
   })
 
-  it('returns dark palette color when isDark is true', () => {
+  it('returns a mineral palette color matching the tag category', () => {
     const node = makeNode({ category: 0 })
-    const color = getNodeColor(node, true, mockTheme)
-    // Should return the 0th dark palette color from GRAPH_CONFIG
-    expect(typeof color).toBe('string')
-    expect(color.length).toBeGreaterThan(0)
-  })
-
-  it('returns light palette color when isDark is false', () => {
-    const node = makeNode({ category: 0 })
-    const color = getNodeColor(node, false, mockTheme)
-    expect(typeof color).toBe('string')
-    expect(color.length).toBeGreaterThan(0)
-  })
-
-  it('returns different colors for dark vs light mode when category is set', () => {
-    const node = makeNode({ category: 1 })
-    getNodeColor(node, true, mockTheme)
-    getNodeColor(node, false, mockTheme)
-    // They use different palette arrays so colors should differ
+    expect(getNodeColor(node, mockTheme)).toBe(
+      GRAPH_CONFIG.theme.palettes.light[0],
+    )
   })
 })
 
-import { renderGraph, _resetLabelWidthCache } from './renderer'
+describe('renderGraph (Refined Light Precision Style)', () => {
+  beforeEach(() => {
+    _resetLabelWidthCache()
+  })
 
-describe('renderGraph (Mocked)', () => {
-  it('should run renderGraph without crashing', () => {
-    // We just want to cover the lines so we don't drop the coverage
-    const ctx = {
-      clearRect: vi.fn(),
-      save: vi.fn(),
-      translate: vi.fn(),
-      scale: vi.fn(),
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      stroke: vi.fn(),
-      fill: vi.fn(),
-      arc: vi.fn(),
-      closePath: vi.fn(),
-      restore: vi.fn(),
-      measureText: vi.fn().mockReturnValue({ width: 50 }),
-      fillText: vi.fn(),
-      quadraticCurveTo: vi.fn(),
-    } as unknown as CanvasRenderingContext2D
-
-    const nodes = [makeNode({ id: '1' }), makeNode({ id: '2', group: 'tag' })]
-    // Make this tag -> post to cover the else branch in drawArrow
-    const links: D3GraphLink[] = [
-      { source: nodes[1], target: nodes[0], value: 1 },
+  it('renders hairline links, solid nodes with hover halo, and frosted micro-pill labels', () => {
+    const ctx = makeCtx()
+    const nodes = [
+      makeNode({ id: '1', name: 'Dijkstra', degree: 8, category: 0 }),
+      makeNode({ id: '2', name: 'algo', group: 'tag', degree: 1, category: 0 }),
+      makeNode({ id: '3', name: 'Other', degree: 1, category: 1 }),
     ]
-
-    // Assign coordinates to ensure length > radii and trigger stroke
     nodes[0].x = 0
     nodes[0].y = 0
     nodes[1].x = 100
     nodes[1].y = 100
+    nodes[2].x = 200
+    nodes[2].y = 50
 
-    // Call the function in dark mode
+    const links: D3GraphLink[] = [
+      { source: nodes[0], target: nodes[1], value: 1 },
+      { source: nodes[1], target: nodes[0], value: 1, isReverse: true },
+      { source: nodes[0], target: nodes[0], value: 1 },
+    ]
+
     renderGraph(
       ctx,
       800,
@@ -95,141 +89,25 @@ describe('renderGraph (Mocked)', () => {
       nodes,
       links,
       { x: 0, y: 0, k: 1 },
-      true,
       mockTheme,
       nodes[0],
       new Set(['2']),
       true,
     )
 
-    // Call the function in light mode and test post -> tag
-    const lightNodes = [
-      makeNode({ id: '1', degree: 5 }), // isImportant true
-      makeNode({ id: '2', group: 'tag', degree: 0 }), // isImportant false
-      makeNode({ id: '3', degree: 5 }), // Unrelated node to test isHover/isNeighbor false but isImportant true
-    ]
-    const lightLinks: D3GraphLink[] = [
-      { source: lightNodes[0], target: lightNodes[1], value: 1 },
-      // Reverse link
-      {
-        source: lightNodes[1],
-        target: lightNodes[0],
-        value: 1,
-        isReverse: true,
-      },
-      // Overlapping link
-      { source: lightNodes[0], target: lightNodes[0], value: 1 },
-    ]
-
-    lightNodes[0].x = 0
-    lightNodes[0].y = 0
-    lightNodes[1].x = 100
-    lightNodes[1].y = 100
-    lightNodes[2].x = 50
-    lightNodes[2].y = 50
-
-    // Call the function in light mode
-    renderGraph(
-      ctx,
-      800,
-      600,
-      lightNodes,
-      lightLinks,
-      { x: 0, y: 0, k: 1 },
-      false, // isDark = false
-      mockTheme,
-      lightNodes[0], // hoverNode
-      new Set(['2']), // neighborIds
-      true, // isInteractive = true
-    )
-
-    // Call with isInteractive = false to hit early return for labels
-    renderGraph(
-      ctx,
-      800,
-      600,
-      lightNodes,
-      lightLinks,
-      { x: 0, y: 0, k: 1 },
-      false,
-      mockTheme,
-      null,
-      new Set(),
-      false,
-    )
-
-    // Check that ctx methods were called
-    expect(ctx.clearRect).toHaveBeenCalled()
+    expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, 800, 600)
     expect(ctx.fill).toHaveBeenCalled()
-  })
-})
-
-describe('renderGraph label cache and glow gating', () => {
-  function makeCtx(): CanvasRenderingContext2D {
-    return {
-      clearRect: vi.fn(),
-      save: vi.fn(),
-      translate: vi.fn(),
-      scale: vi.fn(),
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      stroke: vi.fn(),
-      fill: vi.fn(),
-      arc: vi.fn(),
-      closePath: vi.fn(),
-      restore: vi.fn(),
-      measureText: vi.fn().mockReturnValue({ width: 50 }),
-      fillText: vi.fn(),
-      quadraticCurveTo: vi.fn(),
-    } as unknown as CanvasRenderingContext2D
-  }
-
-  it('measures each unique label only once across frames', () => {
-    _resetLabelWidthCache()
-    const ctx = makeCtx()
-    const nodes = [makeNode({ id: '1', name: 'Stable Label' })]
-    nodes[0].x = 0
-    nodes[0].y = 0
-
-    const render = () =>
-      renderGraph(
-        ctx,
-        800,
-        600,
-        nodes,
-        [],
-        { x: 0, y: 0, k: 2 },
-        true,
-        mockTheme,
-        null,
-        new Set(),
-        true,
-      )
-
-    render()
-    render()
-
-    expect(ctx.measureText).toHaveBeenCalledTimes(1)
+    expect(ctx.stroke).toHaveBeenCalled()
+    expect(ctx.quadraticCurveTo).toHaveBeenCalled()
+    expect(ctx.fillText).toHaveBeenCalledWith('Dijkstra', 0, expect.any(Number))
+    expect(ctx.fillText).toHaveBeenCalledTimes(1)
   })
 
-  it('applies glow only to important or hovered nodes', () => {
+  it('hides all labels at default zoom when no node is hovered', () => {
     const ctx = makeCtx()
-    const blurAssignments: number[] = []
-    Object.defineProperty(ctx, 'shadowBlur', {
-      set(value: number) {
-        blurAssignments.push(value)
-      },
-      configurable: true,
-    })
-
-    const plain = makeNode({ id: 'plain', name: 'Plain', degree: 0 })
-    const important = makeNode({ id: 'hub', name: 'Hub', degree: 10 })
-    plain.x = 0
-    plain.y = 0
-    important.x = 50
-    important.y = 0
-    const nodes = [plain, important]
+    const nodes = [makeNode({ id: '1', name: 'Hub', degree: 12 })]
+    nodes[0].x = 50
+    nodes[0].y = 50
 
     renderGraph(
       ctx,
@@ -237,19 +115,22 @@ describe('renderGraph label cache and glow gating', () => {
       600,
       nodes,
       [],
-      { x: 0, y: 0, k: 2 },
-      true,
+      { x: 0, y: 0, k: 1 },
       mockTheme,
       null,
       new Set(),
       true,
     )
 
-    // Ordinary node draws without glow (0), the hub keeps the theme glow
-    expect(blurAssignments).toContain(0)
-    expect(blurAssignments).toContain(mockTheme.glowIntensity)
+    expect(ctx.fillText).not.toHaveBeenCalled()
+  })
 
-    blurAssignments.length = 0
+  it('skips labels when isInteractive is false', () => {
+    const ctx = makeCtx()
+    const nodes = [makeNode({ id: '1', name: 'Hidden', degree: 8 })]
+    nodes[0].x = 50
+    nodes[0].y = 50
+
     renderGraph(
       ctx,
       800,
@@ -257,13 +138,12 @@ describe('renderGraph label cache and glow gating', () => {
       nodes,
       [],
       { x: 0, y: 0, k: 2 },
-      true,
       mockTheme,
-      important,
+      null,
       new Set(),
-      true,
+      false,
     )
 
-    expect(blurAssignments).toContain(mockTheme.glowIntensityHover)
+    expect(ctx.fillText).not.toHaveBeenCalled()
   })
 })

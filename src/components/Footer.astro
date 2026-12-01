@@ -1,40 +1,73 @@
 ---
-import { getSocialIcon, SITE, SOCIAL_LINKS } from '@/consts'
-import { Icon } from 'astro-icon/components'
+import { NAV_LINKS, SITE, SOCIAL_LINKS } from '@/consts'
+
+const siteLinks = NAV_LINKS.filter((link) => link.href !== '/')
+const currentYear = new Date().getFullYear()
 ---
 
-<footer class="bg-muted/20 mt-auto border-t py-12">
-  <div class="mx-auto max-w-3xl px-4">
-    <div class="flex flex-col justify-between gap-8 sm:flex-row">
-      <!-- Brand & Copyright -->
-      <div class="flex flex-col gap-4">
-        <a href="/" class="flex items-center gap-2">
-          <span class="text-xl font-bold tracking-tight">{SITE.title}</span>
+<footer class="bg-rock mt-auto text-[#c8cfd4]">
+  <div class="mx-auto max-w-[1120px] px-5 pt-13 pb-11 sm:px-9">
+    <div
+      class="grid grid-cols-1 gap-10 border-b border-white/10 pb-9 sm:grid-cols-[1.5fr_auto_auto] sm:gap-16"
+    >
+      <div>
+        <a
+          href="/"
+          class="inline-block text-[20px] font-semibold tracking-[-0.025em] text-white transition-opacity hover:opacity-85"
+        >
+          {SITE.title}
         </a>
-        <p class="text-muted-foreground mt-auto text-xs">
-          &copy; {new Date().getFullYear()} {SITE.title}. All rights reserved.
-        </p>
       </div>
 
-      <!-- Socials & RSS -->
-      <div class="flex flex-col gap-4 sm:items-end">
-        <h3 class="w-full text-left font-medium sm:text-right">Connect</h3>
-        <div class="flex flex-wrap items-center gap-2">
+      <div>
+        <p
+          class="mb-3.5 text-[11.5px] font-medium tracking-[0.06em] text-[#6e7a82] uppercase"
+        >
+          Site
+        </p>
+        <nav class="flex flex-col gap-2.5 text-[13.5px]" aria-label="Footer site">
+          {
+            siteLinks.map((link) => (
+              <a
+                href={link.href}
+                class="text-[#b4bec6] transition-colors hover:text-white"
+              >
+                {link.label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+
+      <div>
+        <p
+          class="mb-3.5 text-[11.5px] font-medium tracking-[0.06em] text-[#6e7a82] uppercase"
+        >
+          Connect
+        </p>
+        <div class="flex flex-col gap-2.5 text-[13.5px]">
           {
             SOCIAL_LINKS.map((link) => (
               <a
                 href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="bg-background text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-9 items-center justify-center rounded-md border transition-colors"
-                aria-label={link.label}
+                target={link.href.startsWith('http') ? '_blank' : undefined}
+                rel={
+                  link.href.startsWith('http')
+                    ? 'noopener noreferrer'
+                    : undefined
+                }
+                class="text-[#b4bec6] transition-colors hover:text-white"
               >
-                <Icon name={getSocialIcon(link.label)} class="size-4" />
+                {link.label}
               </a>
             ))
           }
         </div>
       </div>
+    </div>
+
+    <div class="pt-5.5 text-xs text-[#6e7a82] tabular-nums">
+      <span>&copy; {currentYear} {SITE.title}.com</span>
     </div>
   </div>
 </footer>

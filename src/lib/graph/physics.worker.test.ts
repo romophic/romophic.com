@@ -7,6 +7,7 @@ const { sim } = vi.hoisted(() => {
     alphaTarget: vi.fn(),
     restart: vi.fn(),
     stop: vi.fn(),
+    tick: vi.fn(),
     alpha: vi.fn(),
   }
   sim.force.mockReturnThis()
@@ -14,6 +15,7 @@ const { sim } = vi.hoisted(() => {
   sim.alphaTarget.mockReturnThis()
   sim.restart.mockReturnThis()
   sim.stop.mockReturnThis()
+  sim.tick.mockReturnThis()
   sim.alpha.mockReturnThis()
   return { sim }
 })
@@ -71,9 +73,14 @@ describe('physics worker run-state (Test as Documentation)', () => {
     } as MessageEvent)
   }
 
-  it('keeps the idle simulation warm so the rotating layout keeps moving', async () => {
+  it('pre-settles the layout before posting the initial tick and keeps idle rotation warm', async () => {
     await initWorker(false)
 
+    expect(sim.tick).toHaveBeenCalledWith(120)
+    expect(fakeSelf.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'TICK' }),
+    )
+    expect(sim.alpha).toHaveBeenCalledWith(0.08)
     expect(sim.alphaTarget).toHaveBeenCalledWith(0.02)
   })
 

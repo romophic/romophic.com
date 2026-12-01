@@ -2,49 +2,43 @@ import { GRAPH_CONFIG } from '@/consts'
 import type { D3GraphNode, D3GraphLink } from '@/types'
 import type { GraphThemeColors } from './types'
 
-/** Rendering constants for the graph canvas. */
+/** Rendering constants for the refined light-mode graph canvas. */
 const RENDER = {
-  grid: { size: 50, multiplier: 2 },
-  link: { widthDefault: 0.6, widthHighlight: 0.9 },
+  link: { widthDefault: 0.65, widthHighlight: 1.25 },
   node: {
-    radiusTag: 4,
-    radiusPost: 6,
-    hoverScale: 1.5,
-    haloOffset: 6,
+    radiusTag: 3.8,
+    radiusPost: 5.6,
+    hoverScale: 1.45,
+    haloOffset: 5.5,
   },
   label: {
-    fontSize: 12,
-    paddingX: 4,
+    fontSize: 11.5,
+    paddingX: 5,
     paddingY: 6,
-    height: 18,
-    borderRadius: 4,
-    textOffsetY: 8,
-    importantZoomMin: 0.6,
+    height: 19,
+    borderRadius: 3,
+    textOffsetY: 9,
   },
-  halo: {
-    tag: 'rgba(168, 85, 247, 0.2)',
-    dark: 'rgba(255, 255, 255, 0.15)',
-    light: 'rgba(0, 0, 0, 0.05)',
+  surface: {
+    labelBg: 'rgba(255, 255, 255, 0.88)',
+    labelBorder: 'rgba(17, 21, 24, 0.09)',
+    labelBorderWidth: 0.6,
+    shadow: 'rgba(17, 21, 24, 0.22)',
+    textPrimary: '#111518',
+    textSecondary: '#38444e',
   },
-  labelBg: {
-    dark: 'rgba(0, 0, 0, 0.75)',
-    light: 'rgba(255, 255, 255, 0.85)',
-  },
-  shadow: { light: 'rgba(0, 0, 0, 0.3)' },
-  labelBorder: { color: 'rgba(0, 0, 0, 0.1)', width: 0.5 },
 } as const
 
 /**
- * Determine a node's color based on its category and the current theme.
+ * Determine a node's color from the Color System mineral palette.
  */
 export function getNodeColor(
   node: D3GraphNode,
-  isDark: boolean,
   activeTheme: GraphThemeColors,
 ): string {
   if (node.category !== undefined) {
-    const palettes = GRAPH_CONFIG.theme.palettes
-    return isDark ? palettes.dark[node.category] : palettes.light[node.category]
+    const palette = GRAPH_CONFIG.theme.palettes.light
+    return palette[node.category % palette.length]
   }
   return activeTheme.nodeDefault
 }
@@ -82,7 +76,10 @@ function measureLabelWidth(
 }
 
 /**
- * Render the full graph scene onto a 2D canvas context.
+ * Render the full graph scene onto a 2D canvas context:
+ * - Ultra-fine hairline links that illuminate on hover
+ * - Solid precision nodes in the mineral tag palette with subtle hover halos
+ * - Frosted micro-pill labels so text stays legible over any canvas tint
  */
 export function renderGraph(
   ctx: CanvasRenderingContext2D,
@@ -91,7 +88,6 @@ export function renderGraph(
   nodes: D3GraphNode[],
   links: D3GraphLink[],
   transform: { x: number; y: number; k: number },
-  isDark: boolean,
   activeTheme: GraphThemeColors,
   hoverNode: D3GraphNode | null,
   neighborIds: ReadonlySet<string>,
@@ -103,35 +99,17 @@ export function renderGraph(
   ctx.translate(transform.x, transform.y)
   ctx.scale(transform.k, transform.k)
 
-  // Grid (dark mode only)
-  if (isDark) {
-    ctx.strokeStyle = activeTheme.grid
-    ctx.lineWidth = 1 / transform.k
-    const xStart = -width * RENDER.grid.multiplier,
-      xEnd = width * RENDER.grid.multiplier,
-      yStart = -height * RENDER.grid.multiplier,
-      yEnd = height * RENDER.grid.multiplier
-    ctx.beginPath()
-    for (let x = xStart; x < xEnd; x += RENDER.grid.size) {
-      ctx.moveTo(x, yStart)
-      ctx.lineTo(x, yEnd)
-    }
-    for (let y = yStart; y < yEnd; y += RENDER.grid.size) {
-      ctx.moveTo(xStart, y)
-      ctx.lineTo(xEnd, y)
-    }
-    ctx.stroke()
-  }
+  const hasHover = hoverNode !== null
 
-  // Links
+  // 1. Hairline Links
   links.forEach((link) => {
-    const source = link.source as D3GraphNode,
-      target = link.target as D3GraphNode
+    const source = link.source as D3GraphNode
+    const target = link.target as D3GraphNode
 
     if (link.isReverse) return
 
     const isRelated =
-      hoverNode && (source.id === hoverNode.id || target.id === hoverNode.id)
+      hasHover && (source.id === hoverNode.id || target.id === hoverNode.id)
 
     const sx = source.x!
     const sy = source.y!
@@ -149,47 +127,56 @@ export function renderGraph(
       const nx = dx / len
       const ny = dy / len
 
-      // Draw line only if nodes aren't completely overlapping
+      ctx.save()
+      ctx.globalAlpha = hasHover ? (isRelated ? 0.82 : 0.22) : 1
       ctx.beginPath()
       ctx.moveTo(sx + nx * rSource, sy + ny * rSource)
       ctx.lineTo(tx - nx * rTarget, ty - ny * rTarget)
-      ctx.strokeStyle = isRelated ? activeTheme.linkHighlight : activeTheme.link
-      ctx.lineWidth = isRelated
-        ? RENDER.link.widthHighlight
-        : RENDER.link.widthDefault
+      ctx.strokeStyle = isRelated
+        ? getNodeColor(hoverNode!, activeTheme)
+        : activeTheme.link
+      ctx.lineWidth =
+        (isRelated ? RENDER.link.widthHighlight : RENDER.link.widthDefault) /
+        Math.sqrt(transform.k)
       ctx.stroke()
+      ctx.restore()
     }
   })
 
-  // Nodes
+  // 2. Solid Precision Nodes
   nodes.forEach((node) => {
     const isHover = hoverNode?.id === node.id
-    const isNeighbor = hoverNode !== null && neighborIds.has(node.id)
+    const isNeighbor = hasHover && neighborIds.has(node.id)
     const isImportant =
       (node.degree || 0) > GRAPH_CONFIG.interaction.importantDegree
+    const dimmed = hasHover && !isHover && !isNeighbor
 
     const radius = nodeRadius(node, hoverNode)
-    const nodeColor = getNodeColor(node, isDark, activeTheme)
+    const nodeColor = getNodeColor(node, activeTheme)
 
-    // Halo
+    ctx.save()
+    ctx.globalAlpha = dimmed ? 0.22 : 1
+
+    // Soft tinted halo on hovered and adjacent nodes
     if (isHover || isNeighbor) {
       ctx.beginPath()
-      ctx.arc(node.x!, node.y!, radius + RENDER.node.haloOffset, 0, 2 * Math.PI)
-      ctx.fillStyle =
-        node.group === 'tag'
-          ? RENDER.halo.tag
-          : isDark
-            ? RENDER.halo.dark
-            : RENDER.halo.light
+      ctx.arc(
+        node.x!,
+        node.y!,
+        radius + RENDER.node.haloOffset,
+        0,
+        2 * Math.PI,
+      )
+      ctx.fillStyle = nodeColor
+      ctx.globalAlpha = isHover ? 0.16 : 0.09
       ctx.fill()
+      ctx.globalAlpha = dimmed ? 0.22 : 1
     }
 
-    // Core. Shadow blur is expensive: only glow for hovered, neighbor and
-    // high-degree nodes instead of every node on screen.
+    // Core dot with subtle depth shadow on hover / hubs
     ctx.beginPath()
     ctx.arc(node.x!, node.y!, radius, 0, 2 * Math.PI)
-
-    ctx.shadowColor = isDark ? nodeColor : RENDER.shadow.light
+    ctx.shadowColor = RENDER.surface.shadow
     ctx.shadowBlur = isHover
       ? activeTheme.glowIntensityHover
       : isImportant || isNeighbor
@@ -200,28 +187,42 @@ export function renderGraph(
     ctx.fill()
     ctx.shadowBlur = 0
 
-    // Label
-    // If we are currently behind the glass pane (isInteractive is false), skip heavy label rendering completely.
-    if (!isInteractive) return
+    ctx.restore()
+  })
 
-    if (
-      isHover ||
-      transform.k > GRAPH_CONFIG.interaction.lodThreshold ||
-      (transform.k > RENDER.label.importantZoomMin && isImportant)
-    ) {
+  // 3. Frosted Micro-Pill Labels (only on hover or when sufficiently zoomed in)
+  if (isInteractive) {
+    nodes.forEach((node) => {
+      const isHover = hoverNode?.id === node.id
+      const isNeighbor = hasHover && neighborIds.has(node.id)
+      const isImportant =
+        (node.degree || 0) > GRAPH_CONFIG.interaction.importantDegree
+
+      const showLabel =
+        isHover || transform.k > GRAPH_CONFIG.interaction.lodThreshold
+
+      if (!showLabel) return
+
+      const radius = nodeRadius(node, hoverNode)
+      const dimmed = hasHover && !isHover && !isNeighbor
       const label = node.name
+
       ctx.save()
+      ctx.globalAlpha = dimmed ? 0.22 : 1
       ctx.translate(node.x!, node.y!)
       ctx.scale(1 / transform.k, 1 / transform.k)
-      ctx.font = `${isHover || isImportant ? '600' : 'normal'} ${RENDER.label.fontSize}px Sans-Serif`
-      const textWidth = measureLabelWidth(ctx, label, ctx.font)
 
-      ctx.fillStyle = isDark ? RENDER.labelBg.dark : RENDER.labelBg.light
-      const px = -textWidth / 2 - RENDER.label.paddingX,
-        py = radius * transform.k + RENDER.label.paddingY,
-        pw = textWidth + RENDER.label.paddingX * 2,
-        ph = RENDER.label.height,
-        pr = RENDER.label.borderRadius
+      const font = `${isHover || isImportant ? '600' : '500'} ${RENDER.label.fontSize}px 'Plus Jakarta Sans Variable', 'Noto Sans JP Variable', -apple-system, sans-serif`
+      const textWidth = measureLabelWidth(ctx, label, font)
+      ctx.font = font
+
+      const px = -textWidth / 2 - RENDER.label.paddingX
+      const py = radius * transform.k + RENDER.label.paddingY
+      const pw = textWidth + RENDER.label.paddingX * 2
+      const ph = RENDER.label.height
+      const pr = RENDER.label.borderRadius
+
+      ctx.fillStyle = RENDER.surface.labelBg
       ctx.beginPath()
       ctx.moveTo(px + pr, py)
       ctx.lineTo(px + pw - pr, py)
@@ -233,19 +234,21 @@ export function renderGraph(
       ctx.lineTo(px, py + pr)
       ctx.quadraticCurveTo(px, py, px + pr, py)
       ctx.fill()
-      if (!isDark) {
-        ctx.strokeStyle = RENDER.labelBorder.color
-        ctx.lineWidth = RENDER.labelBorder.width
-        ctx.stroke()
-      }
 
-      ctx.fillStyle = isDark ? '#fff' : '#000'
+      ctx.strokeStyle = RENDER.surface.labelBorder
+      ctx.lineWidth = RENDER.surface.labelBorderWidth
+      ctx.stroke()
+
+      ctx.fillStyle = isHover
+        ? RENDER.surface.textPrimary
+        : RENDER.surface.textSecondary
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
       ctx.fillText(label, 0, radius * transform.k + RENDER.label.textOffsetY)
+
       ctx.restore()
-    }
-  })
+    })
+  }
 
   ctx.restore()
 }

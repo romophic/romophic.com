@@ -4,11 +4,11 @@ import { dateKey, pluralize } from '@/lib/utils'
 import type { CollectionEntry } from 'astro:content'
 
 const INTENSITY_COLORS = [
-  'bg-muted',
-  'bg-primary/30',
-  'bg-primary/50',
-  'bg-primary/75',
-  'bg-primary',
+  'bg-foreground/[0.065]',
+  'bg-water/28',
+  'bg-water/54',
+  'bg-water/78',
+  'bg-water',
 ]
 
 function getIntensityColor(level: number) {
@@ -19,7 +19,7 @@ function getIntensityColor(level: number) {
 
 const posts = await getAllPosts()
 
-// 1. Create a map of JST date string (YYYY-MM-DD) -> count
+// 1. Map JST date string (YYYY-MM-DD) -> post count
 const activityMap = new Map<string, number>()
 posts.forEach((post: CollectionEntry<'blog'>) => {
   if (Number.isNaN(post.data.date.getTime())) return
@@ -27,16 +27,46 @@ posts.forEach((post: CollectionEntry<'blog'>) => {
   activityMap.set(dateStr, (activityMap.get(dateStr) || 0) + 1)
 })
 
-// 2. Generate the last 365 days, anchored to today's JST calendar date
+// 2. Generate 52 full weeks (364 days) anchored to today's JST calendar date
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+const TOTAL_WEEKS = 52
+const TOTAL_DAYS = TOTAL_WEEKS * 7
 const today = new Date(`${dateKey(new Date())}T00:00:00Z`)
-const days = []
-for (let i = 364; i >= 0; i--) {
+const days: Date[] = []
+for (let i = TOTAL_DAYS - 1; i >= 0; i--) {
   const d = new Date(today)
   d.setUTCDate(d.getUTCDate() - i)
   days.push(d)
 }
 
-// 3. Helper to determine contribution level (0-4)
+// Compute month labels for the 52 week columns
+const monthLabels: string[] = []
+let lastMonth = -1
+for (let w = 0; w < TOTAL_WEEKS; w++) {
+  const weekStart = days[w * 7]
+  const m = weekStart.getUTCMonth()
+  if (m !== lastMonth) {
+    monthLabels.push(MONTH_NAMES[m])
+    lastMonth = m
+  } else {
+    monthLabels.push('')
+  }
+}
+
+// 3. Contribution level (0-4)
 const LEVEL_THRESHOLDS = [0, 1, 2, 4] as const
 const getLevel = (count: number) => {
   if (count > LEVEL_THRESHOLDS[3]) return 4
@@ -56,15 +86,46 @@ const contributionLabel = `${recentContributionCount} ${pluralize(
 )} in the last year`
 ---
 
-<div class="flex h-full w-full flex-col">
-  <div class="mb-4 flex items-center justify-between">
-    <h3 class="text-lg font-medium">Activity</h3>
-    <span class="text-muted-foreground text-xs">{contributionLabel}</span>
+<div class="w-full">
+  <div
+    class="mb-6 flex flex-wrap items-baseline justify-between gap-4 border-b border-foreground pb-3.5"
+  >
+    <h2 class="text-[22px] font-semibold tracking-[-0.025em]">
+      Activity
+    </h2>
+    <div
+      class="text-subtle flex flex-wrap items-center gap-5 text-[12.5px] tabular-nums"
+    >
+      <span>{contributionLabel}</span>
+      <div class="flex items-center gap-1.5 text-[11.5px]">
+        <span>Less</span>
+        <div class="flex gap-[3px]">
+          {
+            INTENSITY_COLORS.map((colorClass) => (
+              <span
+                class={`inline-block size-2.5 rounded-[2px] ${colorClass}`}
+              />
+            ))
+          }
+        </div>
+        <span>More</span>
+      </div>
+    </div>
   </div>
 
-  <div class="overflow-x-auto pb-2">
-    <div class="min-w-fit">
-      <div class="grid w-fit grid-flow-col grid-rows-7 gap-1">
+  <div class="overflow-x-auto pb-1">
+    <div class="w-full min-w-[720px]">
+      <div
+        class="text-subtle mb-2 grid grid-cols-[repeat(52,minmax(0,1fr))] gap-[5px] text-[11px]"
+        aria-hidden="true"
+      >
+        {monthLabels.map((label) => <span>{label}</span>)}
+      </div>
+
+      <div
+        class="grid w-full grid-flow-col grid-cols-[repeat(52,minmax(0,1fr))] grid-rows-7 gap-[5px]"
+        aria-label="Posting activity graph"
+      >
         {
           days.map((date) => {
             const dateStr = dateKey(date)
@@ -73,7 +134,7 @@ const contributionLabel = `${recentContributionCount} ${pluralize(
 
             return (
               <div
-                class={`size-2.5 rounded-xs ring-1 ring-white/5 dark:ring-white/10 ${getIntensityColor(level)}`}
+                class={`aspect-square w-full rounded-[2px] ${getIntensityColor(level)}`}
                 title={`${count} ${pluralize(count, 'post')} on ${dateStr}`}
               />
             )
@@ -81,19 +142,5 @@ const contributionLabel = `${recentContributionCount} ${pluralize(
         }
       </div>
     </div>
-  </div>
-
-  <div
-    class="text-muted-foreground mt-4 flex items-center justify-end gap-2 text-xs"
-  >
-    <span>Less</span>
-    <div class="flex gap-1">
-      {
-        INTENSITY_COLORS.map((color) => (
-          <div class={`${color} size-3 rounded-sm`} />
-        ))
-      }
-    </div>
-    <span>More</span>
   </div>
 </div>

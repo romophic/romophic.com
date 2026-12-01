@@ -1,6 +1,7 @@
 import { defineConfig, fontProviders } from 'astro/config'
 
 import mdx from '@astrojs/mdx'
+import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import icon from 'astro-icon'
 import pagefind from 'astro-pagefind'
@@ -38,23 +39,32 @@ export default defineConfig({
   },
   integrations: [
     astroExpressiveCode({
-      themes: ['github-light', 'github-dark'],
+      themes: ['github-light'],
       plugins: [pluginCollapsibleSections(), pluginLineNumbers()],
       useDarkModeMediaQuery: false,
-      themeCssSelector: (theme) => `.${theme.type}`,
       styleOverrides: {
-        borderRadius: '0.5rem',
+        borderRadius: '0.25rem',
         codeFontFamily: 'var(--font-mono)',
         uiFontFamily: 'var(--font-sans)',
       },
     }),
     mdx(),
+    react(),
     sitemap(),
     icon(),
     pagefind(),
   ],
   vite: {
     plugins: [tailwindcss()],
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+      ],
+    },
   },
   server: {
     port: 1234,

@@ -7,9 +7,18 @@ authors: ['romophic']
 order: 9
 ---
 
+import DemoFrame from '@/components/DemoFrame.astro'
+import DijkstraDemo from './_dijkstra/DijkstraDemo'
+
 ## 用途
 
 指定した頂点から他全てへの頂点への最短距離を求める. 負の辺が無いことを前提とする.
+
+## ビジュアライザー
+
+<DemoFrame caption="頂点をクリックして始点を変更、辺の数値クリックでコストを調整できます（Shift+クリックで -1）。">
+  <DijkstraDemo client:visible />
+</DemoFrame>
 
 ## 計算量
 

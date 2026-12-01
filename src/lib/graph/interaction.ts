@@ -39,7 +39,7 @@ export function setupInteraction(
 ): { cleanup: () => void; getInitialTransform: () => ZoomTransform } {
   let currentTransform = zoomIdentity
 
-  const initialScale = 2.0
+  const initialScale = 1.0
   const initialTransform = zoomIdentity
     .translate(
       (width - width * initialScale) / 2,

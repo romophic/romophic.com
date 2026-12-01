@@ -71,7 +71,7 @@ export function buildGraphData(
     t.degree = (t.degree || 0) + 1
   })
 
-  const paletteSize = GRAPH_CONFIG.theme.palettes.dark.length
+  const paletteSize = GRAPH_CONFIG.theme.palettes.light.length
   let categoryIdx = 0
   const tagToCategory = new Map<string, number>()
 
@@ -84,21 +84,40 @@ export function buildGraphData(
     }
   })
 
-  const nodeToTag = new Map<string, string>()
+  const postToTags = new Map<string, string[]>()
   links.forEach((l) => {
     const sId = typeof l.source === 'object' ? l.source.id : String(l.source)
     const tId = typeof l.target === 'object' ? l.target.id : String(l.target)
-    if (nodeMap.get(tId)?.group === 'tag' && !nodeToTag.has(sId)) {
-      nodeToTag.set(sId, tId)
-    } else if (nodeMap.get(sId)?.group === 'tag' && !nodeToTag.has(tId)) {
-      nodeToTag.set(tId, sId)
+    if (nodeMap.get(tId)?.group === 'tag' && nodeMap.get(sId)?.group === 'post') {
+      const list = postToTags.get(sId) ?? []
+      if (!list.includes(tId)) list.push(tId)
+      postToTags.set(sId, list)
+    } else if (
+      nodeMap.get(sId)?.group === 'tag' &&
+      nodeMap.get(tId)?.group === 'post'
+    ) {
+      const list = postToTags.get(tId) ?? []
+      if (!list.includes(sId)) list.push(sId)
+      postToTags.set(tId, list)
     }
   })
 
+  // Prefer the most specific tag (lowest degree) so broad umbrella tags like #c++
+  // do not flatten distinct topics (e.g. #machine learning, #heuristic) into one color.
   nodes.forEach((n) => {
     if (n.group === 'post') {
-      const tagId = nodeToTag.get(n.id)
-      if (tagId) n.category = tagToCategory.get(tagId)
+      const tagIds = postToTags.get(n.id)
+      if (!tagIds || tagIds.length === 0) return
+      let bestTagId = tagIds[0]
+      let bestDegree = nodeMap.get(bestTagId)?.degree ?? Infinity
+      for (let i = 1; i < tagIds.length; i++) {
+        const deg = nodeMap.get(tagIds[i])?.degree ?? Infinity
+        if (deg < bestDegree) {
+          bestDegree = deg
+          bestTagId = tagIds[i]
+        }
+      }
+      n.category = tagToCategory.get(bestTagId)
     }
   })
 

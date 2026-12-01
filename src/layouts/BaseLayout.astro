@@ -1,4 +1,5 @@
 ---
+import '@fontsource-variable/plus-jakarta-sans'
 import 'katex/dist/katex.min.css'
 import '@/styles/global.css'
 import '@/styles/typography.css'
@@ -12,8 +13,8 @@ interface Props {
 }
 
 const {
-  htmlClass = 'bg-background text-foreground scheme-light-dark',
-  bodyClass = 'font-sans',
+  htmlClass = 'bg-background text-foreground',
+  bodyClass = 'font-sans antialiased',
 } = Astro.props
 ---
 

@@ -2,31 +2,34 @@ import type { SocialLink, Site } from '@/types'
 
 export const SITE: Site = {
   title: 'romophic',
-  description:
-    'romophic.com is a technical blog built with Astro and Tailwind CSS.',
+  description: 'Personal site and technical notes by romophic.',
   href: 'https://romophic.com',
   author: 'romophic',
   locale: 'ja-JP',
-  featuredPostCount: 2,
+  featuredPostCount: 5,
   postsPerPage: 20,
 }
 
 export const NAV_LINKS: SocialLink[] = [
   {
     href: '/',
-    label: 'home',
+    label: 'Home',
   },
   {
     href: '/blog',
-    label: 'blog',
+    label: 'Blog',
+  },
+  {
+    href: '/tools',
+    label: 'Tools',
   },
   {
     href: '/tags',
-    label: 'tags',
+    label: 'Tags',
   },
   {
     href: '/about',
-    label: 'about',
+    label: 'About',
   },
 ]
 
@@ -83,48 +86,33 @@ export const GRAPH_CONFIG = {
     alphaTarget: 0.3,
   },
   theme: {
-    dark: {
-      nodeDefault: '#e2e8f0',
-      link: 'rgba(255, 255, 255, 0.08)',
-      linkHighlight: '#fff',
-      grid: 'rgba(255, 255, 255, 0.03)',
-      glowIntensity: 20,
-      glowIntensityHover: 35,
-    },
     light: {
-      nodeDefault: 'rgba(0, 0, 0, 0.85)',
-      link: 'rgba(0, 0, 0, 0.08)',
-      linkHighlight: '#000',
-      grid: 'rgba(0, 0, 0, 0.03)',
-      glowIntensity: 6,
-      glowIntensityHover: 15,
+      nodeDefault: '#2c4a5e',
+      link: 'rgba(17, 21, 24, 0.09)',
+      linkHighlight: '#2c4a5e',
+      grid: 'rgba(17, 21, 24, 0.03)',
+      glowIntensity: 5,
+      glowIntensityHover: 12,
     },
+    // Refined mineral palette anchored in the Color System (Water / Moss / Slate)
+    // with sufficient hue separation so tag clusters remain immediately legible
     palettes: {
-      dark: [
-        '#a855f7',
-        '#3b82f6',
-        '#10b981',
-        '#f59e0b',
-        '#ef4444',
-        '#6366f1',
-        '#ec4899',
-      ],
       light: [
-        '#7e22ce',
-        '#1d4ed8',
-        '#059669',
-        '#d97706',
-        '#dc2626',
-        '#4f46e5',
-        '#db2777',
+        '#2c4a5e', // Water
+        '#3a5543', // Moss
+        '#6b859e', // Slate
+        '#8f5d47', // Driftwood
+        '#54507a', // Mineral Indigo
+        '#2f6f6a', // Deep Reed
+        '#7c6d45', // Ochre Stone
       ],
     },
   },
   interaction: {
     hitRadius: 12,
     zoomExtent: [0.1, 8] as [number, number],
-    lodThreshold: 1.2,
-    importantDegree: 4,
+    lodThreshold: 1.8,
+    importantDegree: 6,
   },
 }
 

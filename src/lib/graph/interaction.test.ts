@@ -100,7 +100,7 @@ describe('setupInteraction (Test as Documentation)', () => {
     expect(EMPTY_SET.size).toBe(0)
   })
 
-  it('applies the centered x2 initial transform directly when interaction is limited', () => {
+  it('applies the centered 1x initial transform directly when interaction is limited', () => {
     const canvas = makeCanvas()
     const onTransform = vi.fn()
 
@@ -119,11 +119,10 @@ describe('setupInteraction (Test as Documentation)', () => {
 
     expect(onTransform).toHaveBeenCalledTimes(1)
     const t = onTransform.mock.calls[0][0]
-    expect(t.k).toBe(2)
-    // Centers the x2 viewport: (400 - 800) / 2, (300 - 600) / 2
-    expect(t.x).toBe(-200)
-    expect(t.y).toBe(-150)
-    expect(getInitialTransform().k).toBe(2)
+    expect(t.k).toBe(1)
+    expect(t.x).toBe(0)
+    expect(t.y).toBe(0)
+    expect(getInitialTransform().k).toBe(1)
     expect(h.selectionCalls).toHaveLength(0)
   })
 

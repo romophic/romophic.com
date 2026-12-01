@@ -1,0 +1,21 @@
+---
+interface Props {
+  caption?: string
+  class?: string
+}
+
+const { caption, class: className = '' } = Astro.props
+---
+
+<figure class={`not-prose my-10 flex flex-col gap-3 ${className}`}>
+  <div class="border-border/80 bg-card/40 rounded-xl border">
+    <slot />
+  </div>
+  {
+    caption && (
+      <figcaption class="text-muted-foreground text-center text-xs tracking-wide">
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>

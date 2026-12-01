@@ -12,7 +12,7 @@ vi.mock('@/lib/data-utils', async (importOriginal) => {
   }
 })
 
-describe('ActivityGraph.astro', () => {
+describe('ActivityGraph.astro (Test as Documentation)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(dataUtils.getAllPosts).mockResolvedValue([])
@@ -22,39 +22,34 @@ describe('ActivityGraph.astro', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders the grid container and UI controls for the graph', async () => {
+  it('renders a full-width 52-week editorial activity grid with month labels and legend', async () => {
     const container = await AstroContainer.create()
     const html = await container.renderToString(ActivityGraph)
 
-    // Check if the main graph container (CSS grid) exists
-    expect(html).toContain('class="grid w-fit grid-flow-col grid-rows-7 gap-1"')
-
-    // Check if the header "Activity" exists (using regex to ignore data-astro attributes)
-    expect(html).toMatch(/<h3[^>]*>Activity<\/h3>/)
-
-    // Check if the legend (Less/More) exists
+    expect(html).toContain('grid-cols-[repeat(52,minmax(0,1fr))]')
+    expect(html).toContain('grid-rows-7')
+    expect(html).toMatch(/<h2[^>]*>\s*Activity\s*<\/h2>/)
     expect(html).toMatch(/<span[^>]*>Less<\/span>/)
     expect(html).toMatch(/<span[^>]*>More<\/span>/)
   })
 
-  it('renders cells with various intensity colors based on post counts', async () => {
+  it('renders cells with intensity colors based on post counts', async () => {
     const today = new Date()
     const createMockPost = (date: Date) =>
       ({ data: { date } }) as CollectionEntry<'blog'>
 
-    // Create posts to hit level 1 (1 post), level 2 (2 posts), level 3 (3 posts), level 4 (5 posts)
     const mockPosts: CollectionEntry<'blog'>[] = [
-      createMockPost(today), // Level 1
+      createMockPost(today),
       createMockPost(new Date(today.getTime() - 86400000)),
-      createMockPost(new Date(today.getTime() - 86400000)), // Level 2
+      createMockPost(new Date(today.getTime() - 86400000)),
       createMockPost(new Date(today.getTime() - 86400000 * 2)),
       createMockPost(new Date(today.getTime() - 86400000 * 2)),
-      createMockPost(new Date(today.getTime() - 86400000 * 2)), // Level 3
+      createMockPost(new Date(today.getTime() - 86400000 * 2)),
       createMockPost(new Date(today.getTime() - 86400000 * 3)),
       createMockPost(new Date(today.getTime() - 86400000 * 3)),
       createMockPost(new Date(today.getTime() - 86400000 * 3)),
       createMockPost(new Date(today.getTime() - 86400000 * 3)),
-      createMockPost(new Date(today.getTime() - 86400000 * 3)), // Level 4
+      createMockPost(new Date(today.getTime() - 86400000 * 3)),
     ]
 
     vi.mocked(dataUtils.getAllPosts).mockResolvedValue(mockPosts)
@@ -62,9 +57,6 @@ describe('ActivityGraph.astro', () => {
     const container = await AstroContainer.create()
     const html = await container.renderToString(ActivityGraph)
 
-    // Just verifying it renders without errors, which means all branches were hit.
-    expect(html).toContain('class="grid w-fit grid-flow-col grid-rows-7 gap-1"')
-    // Should have title tooltips with correctly pluralized counts
     expect(html).toContain('1 post on')
     expect(html).toContain('2 posts on')
     expect(html).toContain('3 posts on')
@@ -72,7 +64,7 @@ describe('ActivityGraph.astro', () => {
     expect(html).toContain('11 contributions in the last year')
   })
 
-  it('counts only contributions inside the displayed 365-day window', async () => {
+  it('counts only contributions inside the displayed 52-week window', async () => {
     const today = new Date()
     const oldPostDate = new Date(today)
     oldPostDate.setFullYear(oldPostDate.getFullYear() - 2)
