@@ -1,8 +1,6 @@
 ---
-import TechBadge from '@/components/TechBadge.astro'
-import { ICONS } from '@/consts'
 import { normalizeImage } from '@/lib/data-utils'
-import { formatDate } from '@/lib/utils'
+import { getTechBadge } from '@/lib/tech-badges'
 import { Icon } from 'astro-icon/components'
 import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
@@ -13,61 +11,110 @@ interface Props {
 
 const { project } = Astro.props
 const projectImage = normalizeImage(project.data.image)
+const fallbackIcon =
+  (project.data.tags?.[0] && getTechBadge(project.data.tags[0])?.icon) ||
+  'lucide:folder-code'
+const isExternal = project.data.link.startsWith('http')
+const hasJapaneseDesc = /[\u3040-\u30ff\u4e00-\u9fff]/.test(
+  project.data.description,
+)
+
+const formatYearMonth = (date: Date) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(date)
+  const y = parts.find((p) => p.type === 'year')?.value ?? ''
+  const m = parts.find((p) => p.type === 'month')?.value ?? ''
+  return `${y}.${m}`
+}
+
+const periodLabel = project.data.startDate
+  ? `${formatYearMonth(project.data.startDate)} – ${
+      project.data.endDate ? formatYearMonth(project.data.endDate) : 'Present'
+    }`
+  : ''
 ---
 
-<div class="card group ease-in-out">
+<li>
   <a
     href={project.data.link}
-    class="flex flex-col gap-4 sm:flex-row"
-    target="_blank"
-    rel="noopener noreferrer"
+    target={isExternal ? '_blank' : undefined}
+    rel={isExternal ? 'noopener noreferrer' : undefined}
+    class="border-border group relative grid grid-cols-[44px_1fr_auto] items-center gap-x-5 gap-y-1.5 border-b py-5 transition-colors sm:grid-cols-[148px_44px_1fr_auto]"
   >
+    <span
+      aria-hidden="true"
+      class="bg-water pointer-events-none absolute top-3.5 bottom-3.5 -left-3.5 w-[2px] opacity-0 transition-opacity group-hover:opacity-100"
+    ></span>
+
+    <span class="text-subtle hidden text-[13px] tabular-nums sm:block">
+      {periodLabel}
+    </span>
+
     {
-      projectImage && (
-        <div class="w-20 shrink-0 sm:w-32">
+      projectImage ? (
+        <div class="bg-background size-11 shrink-0 overflow-hidden rounded-[4px] ring-1 ring-foreground/10">
           <Image
             src={projectImage}
             alt={project.data.name}
-            widths={[80, 128, 400]}
-            sizes="(max-width: 640px) 80px, 128px"
-            width={400}
-            height={400}
-            class="aspect-square w-full rounded-md object-cover"
+            widths={[44, 88]}
+            sizes="44px"
+            width={88}
+            height={88}
+            class="size-full object-cover"
           />
+        </div>
+      ) : (
+        <div
+          class="bg-background text-water flex size-11 shrink-0 items-center justify-center rounded-[4px] ring-1 ring-foreground/10"
+          aria-hidden="true"
+        >
+          <Icon name={fallbackIcon} class="size-5" />
         </div>
       )
     }
-    <div class="grow">
-      <h3 class="mb-1 text-lg font-medium">
-        {project.data.name}
-      </h3>
-      <p class="text-muted-foreground mb-2 text-sm">
-        {project.data.description}
-      </p>
-      {
-        project.data.startDate && (
-          <p class="text-muted-foreground/70 mb-2 flex flex-wrap items-center gap-x-1.5 text-xs">
-            <span class="flex flex-wrap items-center gap-x-1.5">
-              <Icon name={ICONS.calendar} class="size-3 shrink-0" />
-              <span class="break-words">
-                {formatDate(project.data.startDate)}
-                {project.data.endDate
-                  ? ` - ${formatDate(project.data.endDate)}`
-                  : ' - Present'}
-              </span>
+
+    <div class="min-w-0 space-y-1">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <h3
+          class="group-hover:text-water text-[16px] leading-snug font-semibold tracking-[-0.015em] text-foreground transition-colors"
+        >
+          {project.data.name}
+        </h3>
+        {
+          project.data.tags && project.data.tags.length > 0 && (
+            <span class="text-subtle text-[12px]">
+              {project.data.tags.join(' · ')}
             </span>
+          )
+        }
+      </div>
+      {
+        project.data.description && (
+          <p
+            class={`text-muted-foreground text-[13.5px] leading-relaxed ${
+              hasJapaneseDesc ? 'font-normal' : ''
+            }`}
+          >
+            {project.data.description}
           </p>
         )
       }
       {
-        project.data.tags && (
-          <div class="flex flex-wrap gap-2">
-            {project.data.tags.map((tag: string) => (
-              <TechBadge tech={tag} />
-            ))}
-          </div>
+        periodLabel && (
+          <span class="text-subtle block text-[12px] tabular-nums sm:hidden">
+            {periodLabel}
+          </span>
         )
       }
     </div>
+
+    <Icon
+      name={isExternal ? 'lucide:arrow-up-right' : 'lucide:arrow-right'}
+      class="text-subtle group-hover:text-water size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+      aria-hidden="true"
+    />
   </a>
-</div>
+</li>

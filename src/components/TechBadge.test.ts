@@ -3,14 +3,14 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import TechBadge from './TechBadge.astro'
 
 describe('TechBadge.astro (Test as Documentation)', () => {
-  it('renders known tech badge with icon and custom color class', async () => {
+  it('renders known tech badge with icon and sharp industrial border styling', async () => {
     const container = await AstroContainer.create()
     const html = await container.renderToString(TechBadge, {
       props: { tech: 'TypeScript' },
     })
 
     expect(html).toContain('TypeScript')
-    expect(html).toContain('rounded-full')
+    expect(html).toContain('rounded-[3px]')
   })
 
   it('renders unknown tech badge with fallback default styles', async () => {
@@ -20,6 +20,6 @@ describe('TechBadge.astro (Test as Documentation)', () => {
     })
 
     expect(html).toContain('UnknownSuperTech')
-    expect(html).toContain('bg-primary/5')
+    expect(html).toContain('bg-tint')
   })
 })

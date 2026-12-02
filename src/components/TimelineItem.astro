@@ -1,60 +1,101 @@
 ---
 import { Icon } from 'astro-icon/components'
-import TechBadge from './TechBadge.astro'
 
 interface Props {
   title: string
   period: string
   description?: string
   link?: string
+  linkLabel?: string
   techs?: string[]
+  isLast?: boolean
 }
 
-const { title, period, description, link, techs } = Astro.props
+const {
+  title,
+  period,
+  description,
+  link,
+  linkLabel,
+  techs,
+  isLast = false,
+} = Astro.props
+
 const isExternal = link?.startsWith('http')
+const isActive = period.includes('Present')
+const hasJapanese = /[\u3040-\u30ff\u4e00-\u9fff]/.test(title)
+const resolvedLinkLabel = linkLabel ?? (isExternal ? 'Article' : 'Note')
 ---
 
-<div class="relative">
-  <div
-    class="border-foreground bg-background absolute top-1.5 -left-[31px] size-4 rounded-full border shadow-sm"
-  >
-  </div>
+<li class={`relative pl-6 ${isLast ? 'pb-0' : 'pb-7'}`}>
+  {/* Vertical rail terminates cleanly at the final node */}
+  {
+    !isLast && (
+      <span
+        aria-hidden="true"
+        class="bg-border pointer-events-none absolute top-[12px] bottom-0 left-[3px] w-px"
+      />
+    )
+  }
+
+  {/* Precision node dot */}
+  <span
+    aria-hidden="true"
+    class={`pointer-events-none absolute top-[7px] left-0 size-[7px] rounded-full ${
+      isActive
+        ? 'bg-water ring-[3px] ring-water/20'
+        : 'border-foreground/75 bg-background ring-background border-[1.5px] ring-[3px]'
+    }`}
+  ></span>
+
   <div class="flex flex-col gap-1">
-    <span class="text-muted-foreground font-mono text-xs">
-      {period}
-    </span>
-    <h3 class="text-lg leading-none font-bold">{title}</h3>
+    <div
+      class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+    >
+      <h3
+        class={`text-[15.5px] leading-snug tracking-[-0.015em] text-foreground ${
+          hasJapanese ? 'font-medium' : 'font-semibold'
+        }`}
+      >
+        {title}
+      </h3>
+      <span class="text-subtle shrink-0 text-[12.5px] tabular-nums">
+        {period}
+      </span>
+    </div>
+
     {
       description && (
-        <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+        <p class="text-muted-foreground text-[13.5px] leading-relaxed">
           {description}
         </p>
       )
     }
+
     {
-      link && (
-        <a
-          href={link}
-          class="text-primary hover:text-primary/80 mt-1 inline-flex items-center gap-1 text-sm font-medium transition-colors"
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-        >
-          <Icon
-            name={isExternal ? 'lucide:external-link' : 'lucide:arrow-right'}
-            class="size-3.5"
-          />
-          詳細を見る
-        </a>
-      )
-    }
-    {
-      techs && techs.length > 0 && (
-        <div class="mt-2 flex flex-wrap gap-2">
-          {techs.map((tech) => (
-            <TechBadge tech={tech} />
-          ))}
+      (link || (techs && techs.length > 0)) && (
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+          {link && (
+            <a
+              href={link}
+              class="text-water hover:text-water-hover inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4"
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
+            >
+              <span>{resolvedLinkLabel}</span>
+              <Icon
+                name={isExternal ? 'lucide:arrow-up-right' : 'lucide:arrow-right'}
+                class="size-3.5"
+              />
+            </a>
+          )}
+          {techs && techs.length > 0 && (
+            <span class="text-subtle text-[12px]">
+              {techs.join(' · ')}
+            </span>
+          )}
         </div>
       )
     }
   </div>
-</div>
+</li>

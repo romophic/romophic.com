@@ -65,8 +65,8 @@ const projects = defineCollection({
       description: z.string(),
 
       tags: z.array(z.string()),
-      image: image(),
-      link: httpUrl,
+      image: image().optional(),
+      link: httpUrl.or(z.string().startsWith('/')),
       startDate: z.coerce.date().optional(),
       endDate: z.coerce.date().optional(),
     }),

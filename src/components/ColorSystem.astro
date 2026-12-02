@@ -4,7 +4,7 @@ const PALETTE = [
     index: '01',
     name: 'Water',
     hex: '#2C4A5E',
-    role: 'Primary accent — River current',
+    role: 'Primary accent',
     textColor: '#f4f7f9',
     isLight: false,
   },
@@ -12,7 +12,7 @@ const PALETTE = [
     index: '02',
     name: 'Slate',
     hex: '#7C92A6',
-    role: 'Secondary wash — Distant water',
+    role: 'Secondary wash',
     textColor: '#111518',
     isLight: false,
   },
@@ -20,7 +20,7 @@ const PALETTE = [
     index: '03',
     name: 'Moss',
     hex: '#3A5543',
-    role: 'Graph accent — Riverside grass',
+    role: 'Graph accent',
     textColor: '#f2f6f3',
     isLight: false,
   },
@@ -28,7 +28,7 @@ const PALETTE = [
     index: '04',
     name: 'Stone',
     hex: '#E5E9EC',
-    role: 'Surface tint — Pebble & shell',
+    role: 'Surface tint',
     textColor: '#111518',
     isLight: true,
   },
@@ -36,30 +36,47 @@ const PALETTE = [
     index: '05',
     name: 'Rock',
     hex: '#111518',
-    role: 'Primary ink & footer — Wet rock',
+    role: 'Primary ink & footer',
     textColor: '#eef2f4',
     isLight: false,
   },
 ] as const
 ---
 
-<section class="border-border border-t pt-12" aria-label="Color System">
-  <div class="mb-6">
-    <h2 class="text-xl font-semibold tracking-[-0.02em]">Color System</h2>
-    <p class="text-muted-foreground mt-1.5 text-[13px]">
-      Sampled directly from the riverside photograph used as the site avatar.
-    </p>
+<div class="w-full" aria-label="Palette">
+  <div
+    class="mb-6 flex flex-col justify-between gap-2 border-b border-foreground pb-3.5 sm:flex-row sm:items-baseline sm:gap-4"
+  >
+    <h2 class="text-[22px] font-semibold tracking-[-0.025em]">Palette</h2>
+
+    <div class="flex min-w-0 items-center gap-2.5 text-[12.5px] tabular-nums">
+      <div class="flex shrink-0 items-center gap-2">
+        <span
+          id="cs-dot"
+          class="inline-block size-2.5 shrink-0 rounded-[2px]"
+          style="background:#2C4A5E;"
+          aria-hidden="true"></span>
+        <span id="cs-name" class="font-semibold text-foreground">Water</span>
+        <span id="cs-hex" class="text-muted-foreground">#2C4A5E</span>
+      </div>
+      <span
+        class="bg-border hidden h-3 w-px shrink-0 sm:inline-block"
+        aria-hidden="true"></span>
+      <span id="cs-role" class="text-subtle hidden truncate sm:inline">
+        Primary accent · Click stripe to copy
+      </span>
+    </div>
   </div>
 
   <div class="overflow-hidden py-1">
-    <div class="flex h-[112px] items-stretch gap-2.5 px-5">
+    <div class="flex h-[96px] items-stretch gap-2.5 px-[18px]">
       {
         PALETTE.map((swatch, idx) => (
           <button
             type="button"
             class={`cs-stripe relative flex min-w-0 flex-1 cursor-pointer flex-col justify-between overflow-hidden border-0 px-4 py-3 text-left transition-[flex] duration-450 ease-[cubic-bezier(0.16,1,0.3,1)] hover:flex-[1.85] focus-visible:flex-[1.85] focus-visible:outline-none data-[active=true]:flex-[1.85] ${
               swatch.isLight
-                ? 'shadow-[inset_0_0_0_1px_rgba(17,21,24,0.08)]'
+                ? 'shadow-[inset_0_0_0_1px_rgba(17,21,24,0.14)]'
                 : ''
             }`}
             style={`background:${swatch.hex}; color:${swatch.textColor}; transform:skewX(-20deg);`}
@@ -87,37 +104,7 @@ const PALETTE = [
       }
     </div>
   </div>
-
-  <div
-    class="mt-4 flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline sm:gap-4"
-  >
-    <div class="flex shrink-0 items-center gap-2.5">
-      <span
-        id="cs-dot"
-        class="inline-block size-2.5 shrink-0 rounded-[2px]"
-        style="background:#2C4A5E;"
-        aria-hidden="true"></span>
-      <span
-        id="cs-name"
-        class="text-[14px] font-semibold tracking-[-0.01em] text-foreground"
-      >
-        Water
-      </span>
-      <span
-        id="cs-hex"
-        class="text-muted-foreground text-[12.5px] tabular-nums"
-      >
-        #2C4A5E
-      </span>
-    </div>
-    <p
-      id="cs-role"
-      class="text-subtle truncate text-[12px] sm:text-right"
-    >
-      Primary accent — River current · Click stripe to copy
-    </p>
-  </div>
-</section>
+</div>
 
 <script>
   document.addEventListener('astro:page-load', () => {

@@ -39,7 +39,8 @@ export const GET: APIRoute = async ({ site }) => {
   if (projects.length > 0) {
     content += `## Projects\n\n`
     projects.forEach((project) => {
-      content += `- [${project.data.name}](${project.data.link}): ${project.data.description}\n`
+      const projectUrl = new URL(project.data.link, site)
+      content += `- [${project.data.name}](${projectUrl}): ${project.data.description}\n`
     })
     content += '\n'
   }

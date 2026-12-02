@@ -1,5 +1,5 @@
 const DEFAULT_BADGE_COLOR =
-  'text-primary bg-primary/5 dark:bg-primary/10 border-primary/10 dark:border-primary/20'
+  'border-border bg-tint text-foreground/85'
 
 export const TECH_BADGES: Record<
   string,

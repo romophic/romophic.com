@@ -7,7 +7,7 @@ describe('ColorSystem.astro (Test as Documentation)', () => {
     const container = await AstroContainer.create()
     const html = await container.renderToString(ColorSystem)
 
-    expect(html).toContain('Color System')
+    expect(html).toContain('Palette')
     expect(html).toContain('Water')
     expect(html).toContain('#2C4A5E')
     expect(html).toContain('Slate')

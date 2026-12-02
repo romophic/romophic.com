@@ -1,175 +1,303 @@
 ---
 import ColorSystem from '@/components/ColorSystem.astro'
+import Footer from '@/components/Footer.astro'
+import Header from '@/components/Header.astro'
 import PageHead from '@/components/PageHead.astro'
 import ProjectCard from '@/components/ProjectCard.astro'
+import SkipLink from '@/components/SkipLink.astro'
+import TechBadge from '@/components/TechBadge.astro'
+import TimelineItem from '@/components/TimelineItem.astro'
 import { getSocialIcon, SOCIAL_LINKS } from '@/consts'
-import Layout from '@/layouts/Layout.astro'
+import BaseLayout from '@/layouts/BaseLayout.astro'
 import { getAllProjects } from '@/lib/data-utils'
 import { Icon } from 'astro-icon/components'
 
-import TechBadge from '@/components/TechBadge.astro'
-import TimelineItem from '@/components/TimelineItem.astro'
-import { TECH_BADGES } from '@/lib/tech-badges'
 const projects = await getAllProjects()
 
-const TECH_STACK = Object.keys(TECH_BADGES)
+const CAREER = [
+  {
+    title: 'Morgan Stanley',
+    period: '2026.08 – 2026.10',
+    description: 'Technology Intern',
+  },
+  {
+    title: 'Howtelevision',
+    period: '2026.04 – 2026.09',
+    description: 'Software Engineer Intern',
+    link: '/blog/joined-howtv',
+    linkLabel: 'Note',
+    techs: [
+      'Ruby on Rails',
+      'AWS',
+      'Next.js',
+      'Nuxt.js',
+      'React Native',
+      'Docker',
+    ],
+  },
+  {
+    title: 'Goldman Sachs',
+    period: '2025.09',
+    description: 'Engineering Workshop',
+    techs: ['Python'],
+  },
+]
+
+const EDUCATION = [
+  {
+    title: 'Institute of Science Tokyo (Tokyo Tech)',
+    period: '2024.04 – Present',
+    description: 'B.Eng Electrical and Electronic Engineering',
+  },
+  {
+    title: 'UTokyoGSC 4期',
+    period: '2021 – 2024',
+    description:
+      '制約付き筋肉トレーニングにおける負荷効果最大化に関する数理モデル研究',
+    techs: ['Python'],
+  },
+]
+
+const AWARDS = [
+  {
+    title: 'ICPC Yokohama Regional Awarded',
+    period: '2024.07',
+    link: 'https://trap.jp/post/2277/',
+    linkLabel: 'Article',
+    techs: ['C++'],
+  },
+  {
+    title: 'JOI Finalist',
+    period: '2020, 2022',
+    techs: ['C++'],
+  },
+]
+
+const TECH_GROUPS = [
+  {
+    label: 'Languages',
+    items: ['C++', 'Python', 'Rust', 'TypeScript', 'JavaScript'],
+  },
+  {
+    label: 'Frontend & Mobile',
+    items: [
+      'React',
+      'Next.js',
+      'React Native',
+      'Vue',
+      'Nuxt.js',
+      'Astro',
+      'Tailwind',
+    ],
+  },
+  {
+    label: 'Backend & Infrastructure',
+    items: ['Ruby on Rails', 'AWS', 'Docker'],
+  },
+] as const
 ---
 
-<Layout class="max-w-3xl">
+<BaseLayout
+  bodyClass="bg-background text-foreground flex min-h-svh flex-col font-sans antialiased"
+>
   <PageHead
     slot="head"
     title="About"
     description="Career, education, awards, projects, and technical background of romophic."
   />
 
-  <section class="space-y-12 py-6">
-    {/* Page Title */}
-    <div class="border-b border-foreground pb-4">
-      <h1 class="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-        About
-      </h1>
-    </div>
+  <SkipLink />
 
-    {/* Career */}
-    <div>
-      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
-        Career
-      </h2>
-      <div class="border-border relative ml-2 space-y-8 border-l pl-6">
-        {
-          [
-            {
-              title: 'Morgan Stanley',
-              period: '2026/08 - 2026/10',
-              description: 'Technology Intern',
-              techs: [],
-            },
-            {
-              title: 'Howtelevision',
-              period: '2026/04 - 2026/09',
-              description: 'Software Engineer Intern',
-              link: '/blog/joined-howtv',
-              techs: [
-                'Ruby on Rails',
-                'AWS',
-                'Next.js',
-                'Nuxt.js',
-                'React Native',
-                'Docker',
-              ],
-            },
-            {
-              title: 'Goldman Sachs',
-              period: '2025/09',
-              description: 'Engineering Workshop',
-              techs: ['Python'],
-            },
-          ].map((item) => <TimelineItem {...item} />)
-        }
+  {/* Sticky Frosted Header (identical to Home) */}
+  <header class="liquid-glass sticky top-0 z-50">
+    <Header />
+  </header>
+
+  <main
+    id="main-content"
+    tabindex="-1"
+    class="flex grow flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    {/* Band 1: Full-Bleed Atmospheric Identity & Connect (matches Home's 310px | 1fr spine) */}
+    <section
+      class="border-border relative w-full overflow-hidden border-b bg-[linear-gradient(135deg,#f5f7f9_0%,#edf1f4_55%,#f3f5f7_100%)]"
+    >
+      <div
+        class="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div
+          class="absolute -top-[260px] right-[6%] h-[42vw] max-h-[560px] w-[42vw] max-w-[560px] rounded-full bg-[#7c92a6]/20 blur-[120px]"
+        >
+        </div>
+        <div
+          class="absolute -bottom-[200px] -left-[60px] h-[30vw] max-h-[420px] w-[30vw] max-w-[420px] rounded-full bg-[#2c4a5e]/10 blur-[120px]"
+        >
+        </div>
       </div>
-    </div>
 
-    {/* Education */}
-    <div>
-      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
-        Education
-      </h2>
-      <div class="border-border relative ml-2 space-y-8 border-l pl-6">
-        {
-          [
+      <div
+        class="relative z-10 mx-auto grid max-w-[1120px] grid-cols-1 px-5 sm:px-9 lg:grid-cols-[310px_minmax(0,1fr)]"
+      >
+        <div
+          class="border-border flex items-center border-b py-8 lg:border-r lg:border-b-0 lg:py-11 lg:pr-10"
+        >
+          <h1
+            class="text-[32px] leading-tight font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]"
+          >About</h1>
+        </div>
+
+        <div class="flex flex-col justify-center py-7 lg:py-11 lg:pl-10">
+          <h2
+            class="text-subtle mb-3 text-[11.5px] font-medium tracking-[0.06em] uppercase"
+          >
+            Connect
+          </h2>
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {
-              title: 'Institute of Science Tokyo (Tokyo Tech)',
-              period: '2024/04 - Present',
-              description: 'B.Eng Electrical and Electronic Engineering',
-            },
+              SOCIAL_LINKS.map((social) => {
+                const isExternal = social.href.startsWith('http')
+                return (
+                  <a
+                    href={social.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                    class="border-border hover:border-water/45 group flex items-center justify-between gap-3 rounded-[3px] border bg-white/75 px-4 py-3 transition-colors hover:bg-white"
+                  >
+                    <div class="flex min-w-0 items-center gap-2.5">
+                      <Icon
+                        name={getSocialIcon(social.label)}
+                        class="text-muted-foreground group-hover:text-water size-4 shrink-0 transition-colors"
+                      />
+                      <span class="text-[13.5px] font-medium text-foreground">
+                        {social.label}
+                      </span>
+                    </div>
+                    <Icon
+                      name={
+                        isExternal
+                          ? 'lucide:arrow-up-right'
+                          : 'lucide:arrow-right'
+                      }
+                      class="text-subtle group-hover:text-water size-3.5 shrink-0 transition-colors"
+                      aria-hidden="true"
+                    />
+                  </a>
+                )
+              })
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Band 2: Career | Education & Awards (Pure Canvas, 2-Column Swiss Grid) */}
+    <section class="bg-background py-16 sm:py-18">
+      <div
+        class="mx-auto grid max-w-[1120px] grid-cols-1 gap-14 px-5 sm:px-9 lg:grid-cols-[1.1fr_1fr] lg:gap-16"
+      >
+        <div>
+          <div class="mb-7 border-b border-foreground pb-3.5">
+            <h2 class="text-[22px] font-semibold tracking-[-0.025em]">
+              Career
+            </h2>
+          </div>
+          <ol class="m-0 list-none p-0">
             {
-              title: 'UTokyoGSC 4期',
-              period: '2021 - 2024',
-              description:
-                '制約付き筋肉トレーニングにおける負荷効果最大化に関する数理モデル研究',
-              techs: ['Python'],
-            },
-          ].map((item) => <TimelineItem {...item} />)
-        }
-      </div>
-    </div>
+              CAREER.map((item, idx) => (
+                <TimelineItem {...item} isLast={idx === CAREER.length - 1} />
+              ))
+            }
+          </ol>
+        </div>
 
-    {/* Awards */}
-    <div>
-      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
-        Awards
-      </h2>
-      <div class="border-border relative ml-2 space-y-8 border-l pl-6">
-        {
-          [
-            {
-              title: 'ICPC Yokohama Regional Awarded',
-              period: '2024/07',
-              description: '',
-              link: 'https://trap.jp/post/2277/',
-              techs: ['C++'],
-            },
-            {
-              title: 'JOI本選',
-              period: '2020, 2022',
-              description: '',
-              techs: ['C++'],
-            },
-          ].map((item) => <TimelineItem {...item} />)
-        }
-      </div>
-    </div>
+        <div class="space-y-12">
+          <div>
+            <div class="mb-7 border-b border-foreground pb-3.5">
+              <h2 class="text-[22px] font-semibold tracking-[-0.025em]">
+                Education
+              </h2>
+            </div>
+            <ol class="m-0 list-none p-0">
+              {
+                EDUCATION.map((item, idx) => (
+                  <TimelineItem
+                    {...item}
+                    isLast={idx === EDUCATION.length - 1}
+                  />
+                ))
+              }
+            </ol>
+          </div>
 
-    {/* Tech Stack */}
-    <div>
-      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
-        Tech Stack
-      </h2>
-      <div class="flex flex-wrap gap-2">
-        {
-          TECH_STACK.map((tech) => (
-            <TechBadge
-              tech={tech}
-              class="hover:bg-opacity-80 px-3 py-1 text-sm"
-            />
-          ))
-        }
+          <div>
+            <div class="mb-7 border-b border-foreground pb-3.5">
+              <h2 class="text-[22px] font-semibold tracking-[-0.025em]">
+                Awards
+              </h2>
+            </div>
+            <ol class="m-0 list-none p-0">
+              {
+                AWARDS.map((item, idx) => (
+                  <TimelineItem {...item} isLast={idx === AWARDS.length - 1} />
+                ))
+              }
+            </ol>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
 
-    {/* Connect */}
-    <div>
-      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
-        Connect
-      </h2>
-      <div class="flex flex-wrap gap-4">
-        {
-          SOCIAL_LINKS.map((social) => (
-            <a
-              href={social.href}
-              class="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-2 rounded-sm p-2 transition-colors"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Icon name={getSocialIcon(social.label)} class="size-5" />
-              <span class="font-medium">{social.label}</span>
-            </a>
-          ))
-        }
+    {/* Band 3: Projects (Full-Bleed Tint, Open Hairline Ledger matching Home's Writings) */}
+    <section class="bg-tint border-border border-t py-16 sm:py-18">
+      <div class="mx-auto max-w-[1120px] px-5 sm:px-9">
+        <div class="border-b border-foreground pb-3.5">
+          <h2 class="text-[22px] font-semibold tracking-[-0.025em]">
+            Projects
+          </h2>
+        </div>
+
+        <ul class="m-0 list-none p-0">
+          {projects.map((project) => <ProjectCard project={project} />)}
+        </ul>
       </div>
-    </div>
+    </section>
 
-    {/* Projects */}
-    <div>
-      <h2 class="mb-6 text-xl font-semibold tracking-[-0.02em]">
-        Projects
-      </h2>
-      <div class="flex flex-col gap-4">
-        {projects.map((project) => <ProjectCard project={project} />)}
+    {/* Band 4: Tech Stack (Pure Canvas, Categorized Specification Table) */}
+    <section class="bg-background border-border border-t py-16 sm:py-18">
+      <div class="mx-auto max-w-[1120px] px-5 sm:px-9">
+        <div class="border-b border-foreground pb-3.5">
+          <h2 class="text-[22px] font-semibold tracking-[-0.025em]">
+            Tech Stack
+          </h2>
+        </div>
+
+        <div class="divide-border divide-y">
+          {
+            TECH_GROUPS.map((group) => (
+              <div class="grid grid-cols-1 items-baseline gap-3 py-5 sm:grid-cols-[200px_1fr] sm:gap-6">
+                <h3 class="text-muted-foreground text-[13px] font-medium">
+                  {group.label}
+                </h3>
+                <div class="flex flex-wrap gap-2">
+                  {group.items.map((tech) => (
+                    <TechBadge tech={tech} class="px-2.5 py-1 text-[12.5px]" />
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </div>
       </div>
-    </div>
+    </section>
 
-    {/* Colophon / Color System */}
-    <ColorSystem />
-  </section>
-</Layout>
+    {/* Band 5: Color System (Full-Bleed Tint Twin to Home's Activity Band) */}
+    <section class="bg-tint border-border border-t py-14">
+      <div class="mx-auto max-w-[1120px] px-5 sm:px-9">
+        <ColorSystem />
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
