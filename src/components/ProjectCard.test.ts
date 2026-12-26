@@ -28,4 +28,29 @@ describe('ProjectCard.astro (Test as Documentation)', () => {
     expect(html).toContain('TypeScript')
     expect(html).toContain('D3.js')
   })
+
+  it('renders internal links with endDate and Japanese descriptions without external target attributes', async () => {
+    const container = await AstroContainer.create()
+    const mockProject = {
+      id: 'proj-2',
+      data: {
+        name: 'Internal Library',
+        description: '競技プログラミング用ライブラリ',
+        link: '/blog/romophic-library',
+        startDate: new Date('2024-03-01T00:00:00+09:00'),
+        endDate: new Date('2025-11-01T00:00:00+09:00'),
+        tags: [],
+      },
+    } as unknown as CollectionEntry<'projects'>
+
+    const html = await container.renderToString(ProjectCard, {
+      props: { project: mockProject },
+    })
+
+    expect(html).toContain('href="/blog/romophic-library"')
+    expect(html).not.toContain('target="_blank"')
+    expect(html).toContain('2024.03')
+    expect(html).toContain('2025.11')
+    expect(html).toContain('競技プログラミング用ライブラリ')
+  })
 })

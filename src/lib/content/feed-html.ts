@@ -100,15 +100,17 @@ export async function renderPostContentHtml(
     { render },
     { experimental_AstroContainer },
     { loadRenderers },
-    { getContainerRenderer },
+    { getContainerRenderer: getMdxRenderer },
+    { getContainerRenderer: getReactRenderer },
   ] = await Promise.all([
     import('astro:content'),
     import('astro/container'),
     import('astro:container'),
     import('@astrojs/mdx/container-renderer'),
+    import('@astrojs/react/container-renderer'),
   ])
   const { Content } = await render(post)
-  const renderers = await loadRenderers([getContainerRenderer()])
+  const renderers = await loadRenderers([getMdxRenderer(), getReactRenderer()])
   const container = await experimental_AstroContainer.create({ renderers })
   return container.renderToString(Content)
 }

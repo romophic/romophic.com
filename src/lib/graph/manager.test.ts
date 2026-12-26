@@ -294,4 +294,125 @@ describe('GraphViewManager (Test as Documentation)', () => {
     expect(g().cancelAnimationFrame).toHaveBeenCalled()
     expect(() => manager.destroy()).not.toThrow()
   })
+
+  it('exits early when container, canvas, or 2D context is missing', () => {
+    ;(globalThis as unknown as { document: { getElementById: ReturnType<typeof vi.fn> } }).document.getElementById =
+      vi.fn(() => null)
+    const manager = new GraphViewManager('missing', 'missing')
+    expect(g().fetch).not.toHaveBeenCalled()
+    manager.destroy()
+  })
+
+  it('logs an error when /graph.json fails and ignores errors after destroy', async () => {
+    g().fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 })
+    const manager = await createManager(dom)
+    expect(g().console.error).toHaveBeenCalled()
+    manager.destroy()
+
+    let rejectFetch!: (err: Error) => void
+    g().fetch = vi.fn(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectFetch = reject
+        }),
+    )
+    const aborted = new GraphViewManager('graph-container', 'graph-canvas')
+    aborted.destroy()
+    rejectFetch(new Error('aborted'))
+    await dom.flush()
+    expect(g().console.error).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips physics setup when graph data has no nodes', async () => {
+    dom = makeDom({ nodes: [], links: [] })
+    const manager = await createManager(dom)
+    expect(h.physicsSetup).not.toHaveBeenCalled()
+    manager.destroy()
+  })
+
+  it('applies physics tick positions, reveals container, and updates zoom transform', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const manager = new GraphViewManager('graph-container', 'graph-canvas')
+      await vi.advanceTimersByTimeAsync(0)
+
+      const onTick = h.physicsSetup.mock.calls[0][4] as (
+        nodes: Array<{ id: string; x: number; y: number; vx: number; vy: number }>,
+      ) => void
+      onTick([{ id: 'post-1', x: 42, y: 84, vx: 1, vy: -1 }])
+      expect(h.data.nodes[0].x).toBe(42)
+      expect(h.data.nodes[0].y).toBe(84)
+
+      vi.advanceTimersByTime(40)
+      expect(dom.container.classList.remove).toHaveBeenCalledWith('opacity-0')
+      expect(dom.container.classList.add).toHaveBeenCalledWith('opacity-100')
+
+      const onTransform = h.interactionSetup.mock.calls[0][6] as (t: {
+        k: number
+        x: number
+        y: number
+      }) => void
+      onTransform({ k: 2, x: 10, y: 20 })
+      runFrame(dom, 2000)
+      expect(h.renderGraph.mock.calls.at(-1)![5]).toEqual({ k: 2, x: 10, y: 20 })
+
+      manager.destroy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tracks wrapper interactivity, throttles background rendering, and forwards visibilitychange', async () => {
+    const wrapper = { style: { pointerEvents: 'none' } }
+    dom.container.closest = vi.fn(() => wrapper)
+
+    const manager = await createManager(dom)
+    const controller = h.physicsSetup.mock.results[0].value
+    expect(controller.setInteractive).toHaveBeenCalledWith(false)
+
+    // First frame draws; a frame 10ms later while non-interactive is throttled (< 33ms)
+    runFrame(dom, 100)
+    const drawsBefore = h.renderGraph.mock.calls.length
+    const onTransform = h.interactionSetup.mock.calls[0][6] as (t: {
+      k: number
+      x: number
+      y: number
+    }) => void
+    onTransform({ k: 1.5, x: 0, y: 0 })
+    runFrame(dom, 110)
+    expect(h.renderGraph.mock.calls.length).toBe(drawsBefore)
+    runFrame(dom, 150)
+    expect(h.renderGraph.mock.calls.length).toBe(drawsBefore + 1)
+
+    // Re-enabling pointerEvents triggers MutationObserver and interactive mode
+    wrapper.style.pointerEvents = 'auto'
+    dom.mutationCallbacks.forEach((cb) => cb())
+    expect(controller.setInteractive).toHaveBeenCalledWith(true)
+
+    // Visibility changes forward to physicsController
+    ;(globalThis as unknown as { document: { hidden: boolean } }).document.hidden = true
+    dom.docListeners.get('visibilitychange')?.()
+    expect(controller.setVisible).toHaveBeenCalledWith(false)
+
+    // No-op resize when dimensions are unchanged
+    const resizeCallsBefore = controller.resize.mock.calls.length
+    dom.resizeCallbacks.forEach((cb) => cb())
+    expect(controller.resize.mock.calls.length).toBe(resizeCallsBefore)
+
+    // External highlight with unknown id clears hover
+    const handler = dom.winListeners.get('graph:highlight')!
+    handler(new CustomEvent('graph:highlight', { detail: { id: 'non-existent' } }))
+    runFrame(dom, 200)
+    expect(h.renderGraph.mock.calls.at(-1)![7]).toBeNull()
+
+    // Neighbor lookup works when links use object endpoints
+    h.data.links = [
+      { source: h.data.nodes[1], target: h.data.nodes[0] },
+    ] as unknown as D3GraphLink[]
+    handler(new CustomEvent('graph:highlight', { detail: { id: 'post-1' } }))
+    runFrame(dom, 250)
+    expect(h.renderGraph.mock.calls.at(-1)![8]).toEqual(new Set(['tag-ml']))
+
+    manager.destroy()
+  })
 })
