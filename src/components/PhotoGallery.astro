@@ -1,0 +1,192 @@
+---
+import { Image } from 'astro:assets'
+import {
+  formatPhotoDate,
+  getPhotoYear,
+  getPhotoYears,
+  type PhotoEntry,
+} from '@/lib/content/photos'
+
+interface Props {
+  photos: PhotoEntry[]
+}
+
+const { photos } = Astro.props
+const years = getPhotoYears(photos)
+---
+
+<photo-gallery class="block space-y-8 py-6">
+  <header class="border-foreground flex flex-wrap items-end justify-between gap-4 border-b pb-4">
+    <div class="space-y-1">
+      <h1 class="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+        Photos
+      </h1>
+      <p class="text-muted-foreground text-[14px]">
+        Palimpsest visual archive.
+      </p>
+    </div>
+    <p class="text-subtle text-[13px] tabular-nums" data-photo-count>
+      {photos.length} {photos.length === 1 ? 'frame' : 'frames'}
+    </p>
+  </header>
+
+  {
+    years.length > 1 && (
+      <div
+        class="border-border flex flex-wrap items-center gap-1 border-b pb-3"
+        role="group"
+        aria-label="Filter photos by year"
+      >
+        <button
+          type="button"
+          data-year-filter="all"
+          aria-pressed="true"
+          class="photo-filter-btn text-foreground border-water relative rounded-[3px] border-b-2 px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors"
+        >
+          All
+        </button>
+        {years.map((year) => (
+          <button
+            type="button"
+            data-year-filter={year}
+            aria-pressed="false"
+            class="photo-filter-btn text-muted-foreground hover:text-foreground relative rounded-[3px] border-b-2 border-transparent px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors"
+          >
+            {year}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    photos.length === 0 ? (
+      <div class="border-border bg-tint rounded-[3px] border px-6 py-12">
+        <p class="text-foreground text-[15px] font-medium">No photos yet.</p>
+        <p class="text-muted-foreground mt-1 text-[13.5px]">
+          Add entries under <code>src/content/photos/</code> to populate this archive.
+        </p>
+      </div>
+    ) : (
+      <ul
+        class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5"
+        data-photo-grid
+      >
+        {photos.map((photo, index) => {
+          const year = getPhotoYear(photo.data.date)
+          const formattedDate = formatPhotoDate(photo.data.date)
+          const altText =
+            photo.data.caption ||
+            photo.data.title ||
+            `Photo taken on ${formattedDate}`
+          const metaParts = [photo.data.location, photo.data.camera].filter(
+            Boolean,
+          )
+          const isPriority = index < 2
+
+          return (
+            <li data-photo-item data-year={year} class="group space-y-2">
+              <figure class="space-y-2">
+                <div class="border-border bg-tint aspect-square overflow-hidden rounded-[3px] border">
+                  <Image
+                    src={photo.data.image}
+                    alt={altText}
+                    widths={[400, 800]}
+                    sizes="(max-width: 640px) 48vw, 31vw"
+                    loading={isPriority ? 'eager' : 'lazy'}
+                    fetchpriority={isPriority ? 'high' : undefined}
+                    class="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                </div>
+                <figcaption class="flex flex-col gap-0.5 px-0.5">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <time
+                      datetime={photo.data.date.toISOString()}
+                      class="text-subtle text-[12px] tabular-nums"
+                    >
+                      {formattedDate}
+                    </time>
+                    {metaParts.length > 0 && (
+                      <span class="text-subtle truncate text-[11.5px]">
+                        {metaParts.join(' · ')}
+                      </span>
+                    )}
+                  </div>
+                  {photo.data.caption && (
+                    <p class="text-muted-foreground line-clamp-2 text-[12.5px] leading-snug">
+                      {photo.data.caption}
+                    </p>
+                  )}
+                </figcaption>
+              </figure>
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
+</photo-gallery>
+
+<script>
+  class PhotoGalleryElement extends HTMLElement {
+    private controller: AbortController | null = null
+
+    connectedCallback() {
+      this.controller?.abort()
+      this.controller = new AbortController()
+      const { signal } = this.controller
+
+      const buttons = Array.from(
+        this.querySelectorAll<HTMLButtonElement>('[data-year-filter]'),
+      )
+      const items = Array.from(
+        this.querySelectorAll<HTMLLIElement>('[data-photo-item]'),
+      )
+      const countEl = this.querySelector<HTMLElement>('[data-photo-count]')
+
+      if (buttons.length === 0 || items.length === 0) return
+
+      const applyFilter = (selectedYear: string) => {
+        let visibleCount = 0
+        for (const item of items) {
+          const match =
+            selectedYear === 'all' || item.dataset.year === selectedYear
+          item.hidden = !match
+          if (match) visibleCount += 1
+        }
+
+        for (const btn of buttons) {
+          const isActive = btn.dataset.yearFilter === selectedYear
+          btn.setAttribute('aria-pressed', String(isActive))
+          btn.classList.toggle('text-foreground', isActive)
+          btn.classList.toggle('border-water', isActive)
+          btn.classList.toggle('text-muted-foreground', !isActive)
+          btn.classList.toggle('border-transparent', !isActive)
+        }
+
+        if (countEl) {
+          countEl.textContent = `${visibleCount} ${visibleCount === 1 ? 'frame' : 'frames'}`
+        }
+      }
+
+      for (const btn of buttons) {
+        btn.addEventListener(
+          'click',
+          () => {
+            applyFilter(btn.dataset.yearFilter ?? 'all')
+          },
+          { signal },
+        )
+      }
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort()
+      this.controller = null
+    }
+  }
+
+  if (!customElements.get('photo-gallery')) {
+    customElements.define('photo-gallery', PhotoGalleryElement)
+  }
+</script>

@@ -1,0 +1,18 @@
+---
+import PageHead from '@/components/PageHead.astro'
+import PhotoGallery from '@/components/PhotoGallery.astro'
+import Layout from '@/layouts/Layout.astro'
+import { getAllPhotos } from '@/lib/content/photos'
+
+const photos = await getAllPhotos()
+---
+
+<Layout class="max-w-5xl">
+  <PageHead
+    slot="head"
+    title="Photos"
+    description="Palimpsest — visual archive and photographs by romophic."
+  />
+
+  <PhotoGallery photos={photos} />
+</Layout>

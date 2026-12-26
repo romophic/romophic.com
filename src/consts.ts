@@ -20,6 +20,10 @@ export const NAV_LINKS: SocialLink[] = [
     label: 'Blog',
   },
   {
+    href: '/photos',
+    label: 'Photos',
+  },
+  {
     href: '/tools',
     label: 'Tools',
   },

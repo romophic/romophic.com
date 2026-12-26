@@ -18,6 +18,10 @@ export const GET: APIRoute = async ({ site }) => {
 `
   content += `- [Blog](${new URL('/blog', site)})
 `
+  content += `- [Photos](${new URL('/photos', site)})
+`
+  content += `- [Tools](${new URL('/tools', site)})
+`
   content += `- [About](${new URL('/about', site)})
 `
   content += `- [RSS Feed](${new URL('/rss.xml', site)})
