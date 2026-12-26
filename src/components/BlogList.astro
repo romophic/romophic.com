@@ -45,14 +45,16 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
   </div>
 
   <div
-    class="flex min-h-[calc(100vh-18rem)] flex-col gap-y-8"
+    class="flex min-h-[calc(100vh-18rem)] flex-col gap-y-8 py-4"
     id="blog-list-container"
   >
     {
       currentTag && (
-        <header class="flex flex-col gap-4">
-          <h1 class="text-3xl font-bold tracking-tight">Tag: {currentTag}</h1>
-          <p class="text-muted-foreground">
+        <header class="border-foreground flex flex-col gap-2 border-b pb-4">
+          <h1 class="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+            Tag: {currentTag}
+          </h1>
+          <p class="text-muted-foreground text-[14px] tabular-nums">
             {page.data.length} {pluralize(page.data.length, 'post')} tagged with{' '}
             <span class="text-foreground font-semibold">{currentTag}</span>
           </p>
@@ -61,15 +63,19 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
     }
     {
       !currentTag && (
-        <header class="flex flex-col gap-4">
-          <h1 class="text-3xl font-bold tracking-tight">Blog</h1>
+        <header class="border-foreground flex flex-col gap-2 border-b pb-4">
+          <h1 class="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+            Blog
+          </h1>
         </header>
       )
     }
     {
       years.map((year) => (
         <section class="blog-year-section flex flex-col gap-y-4">
-          <div class="font-medium">{year}</div>
+          <div class="border-border text-subtle border-b pb-2 text-[13px] font-semibold tracking-[0.02em] tabular-nums">
+            {year}
+          </div>
           <ul class="flex flex-col gap-4">
             {postsByYear[year].map((post) => (
               <li
@@ -90,20 +96,20 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
       page.url.prev && (
         <a
           href={page.url.prev}
-          class="border-border hover:bg-muted/50 rounded-md border px-4 py-2 transition-colors"
+          class="border-border hover:border-water hover:text-water rounded-[3px] border px-4 py-2 text-[13.5px] font-medium transition-colors"
         >
           ← Previous
         </a>
       )
     }
-    <span class="text-muted-foreground text-sm">
+    <span class="text-muted-foreground text-[13.5px] tabular-nums">
       Page {page.currentPage} of {page.lastPage}
     </span>
     {
       page.url.next && (
         <a
           href={page.url.next}
-          class="border-border hover:bg-muted/50 rounded-md border px-4 py-2 transition-colors"
+          class="border-border hover:border-water hover:text-water rounded-[3px] border px-4 py-2 text-[13.5px] font-medium transition-colors"
         >
           Next →
         </a>

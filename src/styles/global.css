@@ -23,7 +23,7 @@
   --secondary-foreground: #111518;
   --muted: #f2f5f7;
   --muted-foreground: #4e5b66;
-  --subtle-foreground: #808d99;
+  --subtle-foreground: #5c6a76;
   --accent: #f2f5f7;
   --accent-foreground: #111518;
   --destructive: #b42318;
@@ -77,7 +77,20 @@
   html {
     scrollbar-gutter: stable;
     color-scheme: light;
+    accent-color: var(--water);
+    caret-color: var(--water);
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 40%, transparent)
+      transparent;
     text-rendering: optimizeLegibility;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  :where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--water);
+    outline-offset: 2px;
   }
 
   *,

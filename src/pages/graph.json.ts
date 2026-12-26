@@ -1,3 +1,4 @@
+import { GRAPH_CONFIG } from '@/consts'
 import {
   getAllPosts,
   extractInternalLinks,
@@ -40,7 +41,7 @@ export const GET: APIRoute = async () => {
       name: post.data.title,
       val: 2, // Larger size for posts
       group: 'post',
-      color: 'rgba(255, 255, 255, 0.8)', // Default color, will be overridden by CSS/Theme potentially
+      color: 'rgba(255, 255, 255, 0.8)', // Default color, overridden by theme palette in renderer
     })
 
     if (post.data.tags) {
@@ -62,7 +63,7 @@ export const GET: APIRoute = async () => {
       name: `#${tag}`,
       val: 1, // Smaller size for tags
       group: 'tag',
-      color: '#a855f7', // Purple color for tags
+      color: GRAPH_CONFIG.theme.light.nodeDefault,
     })
   }
 

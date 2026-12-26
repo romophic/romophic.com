@@ -33,7 +33,7 @@ const years = getPhotoYears(photos)
   {
     years.length > 1 && (
       <div
-        class="border-border flex flex-wrap items-center gap-1 border-b pb-3"
+        class="border-border flex flex-wrap items-center gap-1 border-b"
         role="group"
         aria-label="Filter photos by year"
       >
@@ -41,7 +41,7 @@ const years = getPhotoYears(photos)
           type="button"
           data-year-filter="all"
           aria-pressed="true"
-          class="photo-filter-btn text-foreground border-water relative rounded-[3px] border-b-2 px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors"
+          class="photo-filter-btn text-foreground border-water -mb-px border-b-2 px-3 py-2 text-[13px] font-medium tabular-nums transition-colors"
         >
           All
         </button>
@@ -50,7 +50,7 @@ const years = getPhotoYears(photos)
             type="button"
             data-year-filter={year}
             aria-pressed="false"
-            class="photo-filter-btn text-muted-foreground hover:text-foreground relative rounded-[3px] border-b-2 border-transparent px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors"
+            class="photo-filter-btn text-muted-foreground hover:text-foreground -mb-px border-b-2 border-transparent px-3 py-2 text-[13px] font-medium tabular-nums transition-colors"
           >
             {year}
           </button>

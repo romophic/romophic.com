@@ -27,15 +27,15 @@
 
 @layer components {
   .prose {
-    @apply text-foreground text-base leading-7;
+    @apply text-foreground text-base leading-[1.8];
 
     :where(p):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground/80 my-5;
+      @apply text-foreground/85 my-5;
     }
 
     :where(h1, h2, h3, h4, h5, h6):not(:where(.not-prose, .not-prose *)) {
       color: var(--foreground);
-      @apply scroll-mt-32 font-medium xl:scroll-mt-20;
+      @apply scroll-mt-32 font-semibold xl:scroll-mt-20;
     }
 
     :first-child:not(:where(.not-prose, .not-prose *)) {
@@ -44,32 +44,32 @@
 
     /* Don't use an <h1> in your posts, one is already generated in blog/[...id].astro */
     :where(h1):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-8 mb-6 text-4xl;
+      @apply mt-10 mb-6 text-4xl tracking-[-0.03em];
     }
 
     :where(h2):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-8 mb-4 text-2xl;
+      @apply border-border mt-12 mb-4 border-b pb-2 text-2xl tracking-[-0.02em];
     }
 
     :where(h3):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-8 mb-4 text-xl;
+      @apply mt-9 mb-3 text-xl tracking-[-0.015em];
     }
 
     :where(h4):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-7 mb-3 text-lg;
+      @apply mt-7 mb-2.5 text-lg tracking-[-0.01em];
     }
 
     :where(h5, h6):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-5 mb-3;
+      @apply mt-6 mb-2.5;
     }
 
     :where(a):not(:where(.not-prose, .not-prose *)) {
       color: var(--foreground);
-      @apply decoration-muted-foreground hover:decoration-foreground font-medium break-words underline underline-offset-[3px] transition-colors;
+      @apply decoration-muted-foreground hover:text-water hover:decoration-water font-medium break-words underline underline-offset-[3px] transition-colors;
     }
 
     :where(strong):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground font-medium;
+      @apply text-foreground font-semibold;
     }
 
     :where(ul):not(:where(.not-prose, .not-prose *)) {
