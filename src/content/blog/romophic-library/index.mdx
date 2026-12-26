@@ -1,4 +1,4 @@
-﻿---
+---
 title: 'romophic-library'
 date: 2024-07-30T22:01:37+09:00
 description: 'Library for Competitive Programming'
@@ -35,10 +35,19 @@ bool chmin(T &a, const T &b) { return a > b ? a = b, 1 : 0; }
   - [BellmanFord](/blog/romophic-library/lib/bellman-ford)
   - [TopologicalSort](/blog/romophic-library/lib/topological-sort)
   - [getFarthestVertex(最遠頂点を求める)](/blog/romophic-library/lib/get-farthest-vertex)
-  - [getGraphDiameter(木の頂点を求める)](/blog/romophic-library/lib/get-graph-diameter)
+  - [getGraphDiameter(木の直径を求める)](/blog/romophic-library/lib/get-graph-diameter)
 - [UndirectedGraph](/blog/romophic-library/lib/undirected-graph)
   - [Kruskal](/blog/romophic-library/lib/kruskal)
 - [強連結成分分解(SCC)](/blog/romophic-library/lib/scc)
+
+| 目的 | アルゴリズム | 計算量 | 主な前提・特徴 |
+| :--- | :--- | :--- | :--- |
+| 単一始点最短路（非負辺） | [Dijkstra](/blog/romophic-library/lib/dijkstra) | $O((V + E)\log V)$ | 負辺不可・高速 |
+| 単一始点最短路（負辺あり） | [BellmanFord](/blog/romophic-library/lib/bellman-ford) | $O(VE)$ | 負閉路検出が可能 |
+| 全頂点対最短路 | [WarshallFloyd](/blog/romophic-library/lib/warshall-floyd) | $O(V^3)$ | 実装が短く密グラフ向き |
+| 最小全域木 | [Kruskal](/blog/romophic-library/lib/kruskal) | $O(E \log E)$ | [UnionFind](/blog/romophic-library/lib/union-find) 併用・疎グラフ向き |
+| DAG の線形順序・閉路検出 | [TopologicalSort](/blog/romophic-library/lib/topological-sort) | $O(V + E)$ | 結果長 $< V$ で閉路あり |
+| 強連結成分への縮約 | [SCC](/blog/romophic-library/lib/scc) | $O(V + E)$ | 有向グラフを DAG へ縮約 |
 
 ### データ構造
 

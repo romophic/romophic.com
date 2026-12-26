@@ -1,4 +1,4 @@
-﻿---
+---
 title: 'TopologicalSort'
 date: 2024-07-30T22:01:37+09:00
 description: 'Order a directed acyclic graph with topological sorting.'
@@ -24,10 +24,10 @@ $ O(V + E) $
 ### 宣言
 
 ```cpp
-auto res = topologicalSord(g);
+auto res = topologicalSort(g);
 ```
 
-`res`で線形順序に並べられた頂点を得る.
+`res` に Kahn 法で線形順序に並べられた頂点列を得る. グラフに閉路が含まれる場合は入次数が `0` にならない頂点が残るため, `res.size() < g.n` で DAG でない（閉路がある）ことを判定できる. 閉路を含む有向グラフを DAG に縮約したい場合は [強連結成分分解(SCC)](/blog/romophic-library/lib/scc) を使う.
 
 ## 実装
 

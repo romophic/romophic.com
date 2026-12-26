@@ -1,4 +1,4 @@
-﻿---
+---
 title: 'Kruskal'
 date: 2024-07-30T22:01:37+09:00
 description: 'Build a minimum spanning tree with Kruskal''s algorithm.'
@@ -28,7 +28,10 @@ $ O(|E|\log|E|) $
 auto res = kruskal(g);
 ```
 
-`res`に最小全域木の[UndirectedGraph](/blog/romophic-library/lib/undirected-graph)を得る.
+`res` に最小全域木の [UndirectedGraph](/blog/romophic-library/lib/undirected-graph) を得る. 辺を重み昇順にソートし, [UnionFind](/blog/romophic-library/lib/union-find) で連結でない頂点対を結ぶ辺だけを貪欲に採用する.
+
+- 元のグラフが非連結の場合は最小全域森（各連結成分の最小全域木）が返る.
+- 実装上 `_g.g` をその場でソートするため, 呼び出し元の辺順を保ちたい場合はコピーを渡す.
 
 ## 実装
 

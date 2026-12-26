@@ -95,14 +95,18 @@ describe('PageHead.astro', () => {
     // Should include authors
     expect(html).toContain('<meta property="og:author" content="Test Author">')
 
-    // Should include tags
+    // Should include tags and timestamps
     expect(html).toContain('<meta property="article:tag" content="Astro">')
     expect(html).toContain('<meta property="article:tag" content="Test">')
+    expect(html).toContain('<meta property="article:published_time"')
+    expect(html).toContain('<meta property="article:modified_time"')
 
     // Should include article JSON-LD schema
     expect(html).toContain('application/ld+json')
     expect(html).toContain('"@type":"Article"')
     expect(html).toContain('"headline":"Test Blog Post"')
+    expect(html).toContain('"mainEntityOfPage"')
+    expect(html).toContain('"keywords":"Astro, Test"')
 
     // Should include breadcrumb JSON-LD
     expect(html).toContain('"@type":"BreadcrumbList"')
