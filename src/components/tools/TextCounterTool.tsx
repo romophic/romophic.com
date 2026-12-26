@@ -13,6 +13,7 @@ export function TextCounterTool() {
       value: stats.charactersNoSpaces.toLocaleString('en-US'),
     },
     { label: '行数', value: stats.lines.toLocaleString('en-US') },
+    { label: '非空行', value: stats.nonEmptyLines.toLocaleString('en-US') },
     { label: '段落数', value: stats.paragraphs.toLocaleString('en-US') },
     { label: '単語数', value: stats.words.toLocaleString('en-US') },
     {
